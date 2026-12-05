@@ -25,5 +25,11 @@ services:
       mysql:
         condition: service_healthy
 
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+
 volumes:
   mysql_data:
