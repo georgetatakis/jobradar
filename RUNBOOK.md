@@ -22,6 +22,23 @@ Then:
 gh auth login           # sign in to GitHub
 claude update           # newest Claude Code
 ollama pull qwen2.5:14b
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   # once, so .\tasks.ps1 can run
+```
+Confirm Ollama returns JSON (verified 2026-12-05, from the host and from a container via
+`host.docker.internal:11434`):
+```
+Invoke-RestMethod localhost:11434/api/generate -Method Post -ContentType application/json `
+  -Body '{"model":"qwen2.5:14b","prompt":"Return JSON with key ok=true","format":"json","stream":false}'
+```
+Don't test this with `docker run ... curl -d '{...}'` from PowerShell 5.1: it mangles the quotes.
+Use Git Bash for that.
+
+Once Phase 0 is merged, a fresh clone needs:
+```
+Copy-Item .env.example .env          # then change the passwords
+py -3.12 -m venv backend\.venv
+cd backend; .venv\Scripts\python.exe -m pip install -e ".[dev]"; .venv\Scripts\pre-commit.exe install; cd ..
+cd frontend; npm ci; cd ..
 ```
 
 ### A2. Create the repo
@@ -51,9 +68,9 @@ Exit with `/exit`.
 ```
 claude
 /model opus
-/agents        # should list database, ingestion, backend, frontend
 ```
-If `/agents` doesn't show all 4, the `.claude/agents/` folder didn't copy. Fix that first.
+The `/agents` wizard has been removed. Check that `.claude/agents/` holds `database.md`,
+`ingestion.md`, `backend.md` and `frontend.md`. If any are missing, the folder didn't copy. Fix that first.
 
 ---
 
@@ -66,7 +83,7 @@ Phase 1 needs a working project skeleton first.
 > with the files it touches and how we check it's done. Show me the list. Don't start yet.
 
 **You review:** does the list cover Docker Compose (MySQL), FastAPI hello-world, Vite app,
-ruff/mypy/pytest, pre-commit, GitHub Actions and a Makefile? Ask for changes if not.
+ruff/mypy/pytest, pre-commit, GitHub Actions and `tasks.ps1`? Ask for changes if not.
 
 **Then:**
 > Go. Delegate each task to its agent, one at a time. Review each result against the checklist
@@ -75,8 +92,9 @@ ruff/mypy/pytest, pre-commit, GitHub Actions and a Makefile? Ask for changes if 
 **You check:**
 ```
 docker compose up -d
-curl localhost:8000/health        # API answers
-make lint && make test            # both pass
+curl.exe localhost:8000/health                      # {"status":"ok"}
+.\tasks.ps1 lint; if ($?) { .\tasks.ps1 test }      # both pass
+.\tasks.ps1 migrate                                 # exits 0 (no tables yet)
 ```
 Open `localhost:5173`. The Vite page should load.
 
@@ -102,7 +120,7 @@ Do each step as its own branch → PR → merge. Same loop every time:
 > Approved. Have the database agent write the Alembic migration and models on branch
 > `feat/schema`, with up/down migration tests.
 
-**You check:** `make migrate`, then open MySQL and run `SHOW TABLES;` and `DESCRIBE jobs;`.
+**You check:** `.\tasks.ps1 migrate`, then open MySQL and run `SHOW TABLES;` and `DESCRIBE jobs;`.
 
 ### C2. Greenhouse collector (ingestion agent)
 > Have the ingestion agent build BaseCollector and the Greenhouse collector on branch
