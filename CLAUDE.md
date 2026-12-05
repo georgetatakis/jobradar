@@ -63,6 +63,8 @@ A change that crosses areas (e.g. new column shown in the UI) goes database → 
 - Read `PLAN.md` before starting work. Only work on the current phase unless told otherwise.
 - Small commits, one concern each. Conventional commit messages (`feat:`, `fix:`, `test:`, `refactor:`, `chore:`).
 - No new dependency without saying why in the commit message.
+- Never add `Co-Authored-By: Claude`, "Generated with Claude Code", or any mention of Claude/AI
+  in commit messages or PRs.
 - Never commit secrets. API keys live in `.env`, which is gitignored. Keep `.env.example` current.
 
 ### Python
