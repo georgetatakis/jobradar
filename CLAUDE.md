@@ -63,6 +63,8 @@ A change that crosses areas (e.g. new column shown in the UI) goes database → 
 - Read `PLAN.md` before starting work. Only work on the current phase unless told otherwise.
 - Small commits, one concern each. Conventional commit messages (`feat:`, `fix:`, `test:`, `refactor:`, `chore:`).
 - No new dependency without saying why in the commit message.
+- Never add `Co-Authored-By: Claude`, "Generated with Claude Code", or any mention of Claude/AI
+  in commit messages or PRs.
 - Never commit secrets. API keys live in `.env`, which is gitignored. Keep `.env.example` current.
 
 ### Python
@@ -103,10 +105,19 @@ A change that crosses areas (e.g. new column shown in the UI) goes database → 
 - Follow the design tokens in `frontend/src/styles/tokens.css`. No one-off hex colors.
 
 ## Commands
+Windows, PowerShell 5.1. No `make`: `tasks.ps1` at the repo root replaces it. It uses
+`backend\.venv` directly (no activation needed) and loads `.env` without overriding the shell.
 ```
-docker compose up -d                 # mysql + api + worker + web
-make test                            # pytest
-make lint                            # ruff + mypy
-make migrate                         # alembic upgrade head
-python -m jobradar run --source all  # one manual pipeline run
+docker compose up -d                 # mysql + api + web (+ worker from Phase 1)
+.\tasks.ps1 test                     # pytest (extra args pass through: test -k health)
+.\tasks.ps1 lint                     # ruff, ruff format --check, mypy, oxlint, tsc
+.\tasks.ps1 format                   # ruff format + ruff check --fix
+.\tasks.ps1 migrate                  # alembic upgrade head
+.\tasks.ps1 run --source all         # python -m jobradar run: one manual pipeline run
 ```
+- PowerShell 5.1 has no `&&`: chain with `.\tasks.ps1 lint; if ($?) { .\tasks.ps1 test }`.
+- `curl` is an alias for Invoke-WebRequest there; use `curl.exe`.
+- Passing JSON to native commands (docker, curl.exe) from PowerShell mangles quotes or adds a BOM;
+  use Git Bash or `Invoke-RestMethod` for that.
+- Pre-commit hooks run on every commit (whitespace, private keys, ruff, mypy). CI runs the same
+  checks via `.github/workflows/ci.yml`.

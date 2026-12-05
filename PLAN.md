@@ -133,10 +133,10 @@ joins like "response rate by company size" for your portfolio.
 ## Phases
 
 ### Phase 0 — Setup (1–2 days)
-- [ ] Repo, Docker Compose with MySQL, FastAPI hello-world, Vite app
-- [ ] ruff, mypy, pytest, pre-commit, GitHub Actions
-- [ ] CLAUDE.md, PROMPTS.md, `.claude/agents/`
-- [ ] Install Ollama on the 3090, pull `qwen2.5:14b`, confirm JSON output works
+- [x] Repo, Docker Compose with MySQL, FastAPI hello-world, Vite app
+- [x] ruff, mypy, pytest, pre-commit, GitHub Actions
+- [x] CLAUDE.md, PROMPTS.md, `.claude/agents/`
+- [x] Install Ollama on the 3090, pull `qwen2.5:14b`, confirm JSON output works
 
 ### Phase 1 — Data pipeline (the core, ~1 week)
 - [ ] Alembic migrations for v1 tables

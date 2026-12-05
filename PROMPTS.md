@@ -8,11 +8,11 @@ Read CLAUDE.md and PLAN.md. Tell me which phase we're in, what's checked off, an
 
 ## Implement a task
 Use the `<ingestion|database|backend|frontend>` agent. Implement: `<task from PLAN.md>`.
-Write tests first, then the code. Run `make lint` and `make test`. Show me the diff summary
+Write tests first, then the code. Run `.\tasks.ps1 lint` and `.\tasks.ps1 test`. Show me the diff summary
 and check the box in PLAN.md when it passes.
 
 ## Check the testing
-Run `make test` with coverage. List: failing tests, modules under 80% coverage, and any code
+Run `.\tasks.ps1 test` with coverage. List: failing tests, modules under 80% coverage, and any code
 path with no test at all (especially error handling). Propose the 5 most valuable tests to add.
 Don't write them until I say go.
 
