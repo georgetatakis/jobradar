@@ -67,6 +67,15 @@ A change that crosses areas (e.g. new column shown in the UI) goes database → 
   in commit messages or PRs.
 - Never commit secrets. API keys live in `.env`, which is gitignored. Keep `.env.example` current.
 
+### Commit messages
+- Conventional prefix: `feat:`, `fix:`, `test:`, `refactor:`, `chore:`, `docs:`, `ci:`.
+- Subject: short, imperative, lowercase, under 50 characters, no trailing period.
+- Body optional: 1–3 sentences explaining why, not what.
+- No AI-sounding words: comprehensive, robust, ensure, leverage, seamless, enhance.
+- No emoji.
+- Never mention Claude or AI. No `Co-Authored-By` or "Generated with" lines.
+- Author is George Tatakis only.
+
 ### Python
 - Type hints everywhere. `mypy --strict` must pass on `jobradar/`.
 - `ruff check` and `ruff format` must pass.
