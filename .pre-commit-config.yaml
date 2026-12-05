@@ -1,0 +1,26 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: detect-private-key
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/
+  - repo: local
+    hooks:
+      # shortcut: Windows venv path, switch to a portable entry if anyone develops on Linux/macOS
+      - id: mypy
+        name: mypy
+        entry: backend\\.venv\\Scripts\\python.exe -m mypy --config-file backend/pyproject.toml backend/jobradar
+        language: system
+        pass_filenames: false
+        files: ^backend/jobradar/
+        types: [python]
