@@ -60,3 +60,23 @@ companies:
     ats_type: ashby
     ats_slug: cohere
     active: true
+  - name: Spotify
+    ats_type: lever
+    ats_slug: spotify
+    active: true
+  - name: Palantir
+    ats_type: lever
+    ats_slug: palantir
+    active: true
+  - name: Ro
+    ats_type: lever
+    ats_slug: ro
+    active: true
+  - name: GoHighLevel
+    ats_type: lever
+    ats_slug: gohighlevel
+    active: true
+  - name: Zopa
+    ats_type: lever
+    ats_slug: zopa
+    active: true
