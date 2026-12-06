@@ -1,9 +1,17 @@
 import os
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 
 import pytest
-from sqlalchemy import Engine, create_engine
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.ext.asyncio import AsyncSession
 from testcontainers.community.mysql import MySqlContainer
+
+from jobradar.db.session import make_sessionmaker
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture(scope="session")
@@ -28,3 +36,21 @@ def sync_engine(mysql_container: MySqlContainer) -> Iterator[Engine]:
     engine = create_engine(mysql_container.get_connection_url())
     yield engine
     engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def db_at_head(mysql_container: MySqlContainer) -> None:
+    command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "head")
+
+
+@pytest.fixture
+async def session(db_at_head: None) -> AsyncIterator[AsyncSession]:
+    maker = make_sessionmaker()
+    async with maker() as s:
+        yield s
+        await s.rollback()
+        await s.execute(text("UPDATE raw_postings SET job_id = NULL"))
+        for t in ("jobs", "raw_postings", "companies", "pipeline_runs"):
+            await s.execute(text(f"DELETE FROM {t}"))
+        await s.commit()
+    await maker.kw["bind"].dispose()

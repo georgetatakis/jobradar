@@ -1,0 +1,169 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/twilio/jobs/8304419",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 3590563,
+      "location": {
+        "name": "Remote - US"
+      },
+      "metadata": [
+        {
+          "id": 259693,
+          "name": "Job Code",
+          "value": "NP4SLS1904-1",
+          "value_type": "single_select"
+        }
+      ],
+      "id": 8304419,
+      "updated_at": "2026-12-03T09:40:46-05:00",
+      "requisition_id": "51424",
+      "title": "Americas Sales Business Partner Manager",
+      "company_name": "Twilio",
+      "first_published": "2026-10-22T12:22:46-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;&lt;strong&gt;Who we are&amp;nbsp;&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;At Twilio, we\u00e2\u20ac\u2122re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to&lt;a class=&quot;c-link&quot; href=&quot;https://customers.twilio.com/&quot; target=&quot;_blank&quot; data-stringify-link=&quot;https://customers.twili",
+      "departments": [
+        {
+          "id": 33864,
+          "name": "Sales Operations",
+          "child_ids": [],
+          "parent_id": 70465
+        }
+      ],
+      "offices": [
+        {
+          "id": 1245,
+          "name": "Remote - US",
+          "location": null,
+          "child_ids": [],
+          "parent_id": 74918
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/twilio/jobs/7781659",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 3405783,
+      "location": {
+        "name": "Remote - India"
+      },
+      "metadata": [
+        {
+          "id": 259693,
+          "name": "Job Code",
+          "value": "TP2EG5332-1",
+          "value_type": "single_select"
+        }
+      ],
+      "id": 7781659,
+      "updated_at": "2026-12-04T10:33:57-05:00",
+      "requisition_id": "50323",
+      "title": "Applications Engineer 2",
+      "company_name": "Twilio",
+      "first_published": "2026-06-30T01:16:56-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;&lt;strong&gt;Who we are&amp;nbsp;&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;At Twilio, we\u00e2\u20ac\u2122re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to&lt;a class=&quot;c-link&quot; href=&quot;https://customers.twilio.com/&quot; target=&quot;_blank&quot; data-stringify-link=&quot;https://customers.twili",
+      "departments": [
+        {
+          "id": 33864,
+          "name": "Sales Operations",
+          "child_ids": [],
+          "parent_id": 70465
+        }
+      ],
+      "offices": [
+        {
+          "id": 85541,
+          "name": "Remote - India",
+          "location": null,
+          "child_ids": [],
+          "parent_id": 74919
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/twilio/jobs/8316035",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 3595232,
+      "location": {
+        "name": "Remote - US"
+      },
+      "metadata": [
+        {
+          "id": 259693,
+          "name": "Job Code",
+          "value": "TP6EG5206-1",
+          "value_type": "single_select"
+        }
+      ],
+      "id": 8316035,
+      "updated_at": "2026-12-03T09:40:46-05:00",
+      "requisition_id": "50676",
+      "title": "Architect",
+      "company_name": "Twilio",
+      "first_published": "2026-11-11T19:45:13-05:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;&lt;strong&gt;Who we are&amp;nbsp;&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;At Twilio, we\u00e2\u20ac\u2122re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to&lt;a class=&quot;c-link&quot; href=&quot;https://customers.twilio.com/&quot; target=&quot;_blank&quot; data-stringify-link=&quot;https://customers.twili",
+      "departments": [
+        {
+          "id": 637,
+          "name": "Engineering",
+          "child_ids": [],
+          "parent_id": 70437
+        }
+      ],
+      "offices": [
+        {
+          "id": 1245,
+          "name": "Remote - US",
+          "location": null,
+          "child_ids": [],
+          "parent_id": 74918
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    }
+  ],
+  "meta": {
+    "total": 3
+  }
+}
