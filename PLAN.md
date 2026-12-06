@@ -138,6 +138,8 @@ joins like "response rate by company size" for your portfolio.
 - [x] CLAUDE.md, PROMPTS.md, `.claude/agents/`
 - [x] Install Ollama on the 3090, pull `qwen2.5:14b`, confirm JSON output works
 
+Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
+
 ### Phase 1 — Data pipeline (the core, ~1 week)
 - [ ] Alembic migrations for v1 tables
 - [ ] Greenhouse collector + tests with recorded fixtures
