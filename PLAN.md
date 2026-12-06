@@ -141,7 +141,7 @@ joins like "response rate by company size" for your portfolio.
 Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
 
 ### Phase 1 — Data pipeline (the core, ~1 week)
-- [ ] Alembic migrations for v1 tables
+- [x] Alembic migrations for v1 tables
 - [ ] Greenhouse collector + tests with recorded fixtures
 - [ ] Lever, Ashby collectors
 - [ ] Adzuna collector
