@@ -52,9 +52,10 @@ async def run_source(
     error_message: str | None = None
     active = [c for c in matching if c.active]
 
+    company_ids: dict[str, int] = {}
     async with sessionmaker() as session:
         for c in matching:
-            await CompanyRepository(session).upsert(
+            company_ids[c.ats_slug] = await CompanyRepository(session).upsert(
                 c.name, normalize_company_name(c.name), c.ats_type, c.ats_slug, c.active
             )
         await session.commit()
@@ -74,7 +75,9 @@ async def run_source(
                     continue
                 for p in result.postings:
                     fetched += 1
-                    if await raw.upsert(p.source, p.source_job_id, p.payload):
+                    if await raw.upsert(
+                        p.source, p.source_job_id, p.payload, company_id=company_ids[c.ats_slug]
+                    ):
                         inserted += 1
                 errors += result.errors
                 await session.commit()

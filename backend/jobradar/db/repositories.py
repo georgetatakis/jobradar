@@ -14,13 +14,16 @@ class RawPostingRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    def _upsert_stmt(self, source: Source, source_job_id: str, payload: dict[str, Any]) -> Any:
+    def _upsert_stmt(
+        self, source: Source, source_job_id: str, payload: dict[str, Any], *, company_id: int
+    ) -> Any:
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         new_hash = hashlib.sha256(canonical.encode()).hexdigest()
         now = utcnow()
         stmt = mysql_insert(RawPosting).values(
             source=source,
             source_job_id=source_job_id,
+            company_id=company_id,
             payload=payload,
             payload_hash=new_hash,
             fetched_at=now,
@@ -33,17 +36,23 @@ class RawPostingRepository:
         return stmt.on_duplicate_key_update(
             [
                 ("last_seen_at", stmt.inserted.last_seen_at),
+                ("company_id", stmt.inserted.company_id),
                 ("payload", func.if_(changed, stmt.inserted.payload, c.payload)),
                 ("processed_at", func.if_(changed, None, c.processed_at)),
                 ("outcome", func.if_(changed, None, c.outcome)),
+                ("filter_reason", func.if_(changed, None, c.filter_reason)),
                 ("payload_hash", stmt.inserted.payload_hash),
             ]
         )
 
-    async def upsert(self, source: Source, source_job_id: str, payload: dict[str, Any]) -> bool:
+    async def upsert(
+        self, source: Source, source_job_id: str, payload: dict[str, Any], *, company_id: int
+    ) -> bool:
         result = cast(
             "CursorResult[Any]",
-            await self._session.execute(self._upsert_stmt(source, source_job_id, payload)),
+            await self._session.execute(
+                self._upsert_stmt(source, source_job_id, payload, company_id=company_id)
+            ),
         )
         # MySQL ODKU rowcount: 1 = inserted, 2 = updated (always 2 here: last_seen_at changes)
         return result.rowcount == 1

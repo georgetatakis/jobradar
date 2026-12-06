@@ -128,6 +128,7 @@ class RawPosting(Base):
         Index("ix_raw_processed_at", "processed_at"),
         Index("ix_raw_outcome", "outcome"),
         Index("ix_raw_job_id", "job_id"),
+        Index("ix_raw_company_id", "company_id"),
         _TABLE_OPTS,
     )
 
@@ -148,6 +149,14 @@ class RawPosting(Base):
         ),
         nullable=True,
     )
+    company_id: Mapped[int | None] = mapped_column(
+        INTEGER(unsigned=True),
+        ForeignKey(
+            "companies.id", name="fk_raw_postings_company_id_companies", ondelete="RESTRICT"
+        ),
+        nullable=True,
+    )
+    filter_reason: Mapped[str | None] = mapped_column(VARCHAR(100), nullable=True)
 
 
 class Job(Base):
@@ -225,6 +234,8 @@ class SearchProfile(Base):
     seniority: Mapped[Any] = mapped_column(JSON)
     workplace: Mapped[Any] = mapped_column(JSON)
     min_salary: Mapped[int | None] = mapped_column(INTEGER(unsigned=True), nullable=True)
+    regions: Mapped[Any | None] = mapped_column(JSON, nullable=True)
+    max_years_experience: Mapped[int | None] = mapped_column(TINYINT(unsigned=True), nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("1"))
     created_at: Mapped[datetime] = mapped_column(_ts(), server_default=_NOW)
     updated_at: Mapped[datetime] = mapped_column(_ts(), server_default=_NOW_ON_UPDATE)
