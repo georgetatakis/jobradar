@@ -13,6 +13,7 @@ dependencies = [
     "alembic>=1.13",
     "aiomysql>=0.2",
     "cryptography>=43",
+    "pyyaml>=6",
 ]
 
 [project.optional-dependencies]
@@ -25,6 +26,7 @@ dev = [
     "pre-commit>=3.8",
     "testcontainers[mysql]>=4",
     "pymysql>=1.1",
+    "types-PyYAML>=6",
 ]
 
 [tool.hatch.build.targets.wheel]
