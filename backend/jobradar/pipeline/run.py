@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from jobradar.collectors.base import BaseCollector, CollectorError, CompanyRef
 from jobradar.collectors.greenhouse import GreenhouseCollector
 from jobradar.collectors.http import make_client
+from jobradar.collectors.lever import LeverCollector
 from jobradar.config import CompanyConfig, load_companies
 from jobradar.db.models import RunStatus, Source
 from jobradar.db.repositories import (
@@ -20,7 +21,10 @@ from jobradar.pipeline.normalize import normalize_company_name
 
 logger = logging.getLogger(__name__)
 
-COLLECTORS: dict[Source, type[BaseCollector]] = {Source.GREENHOUSE: GreenhouseCollector}
+COLLECTORS: dict[Source, type[BaseCollector]] = {
+    Source.GREENHOUSE: GreenhouseCollector,
+    Source.LEVER: LeverCollector,
+}
 
 
 class RunSummary(BaseModel):
