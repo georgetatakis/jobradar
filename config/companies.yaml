@@ -40,3 +40,23 @@ companies:
     ats_type: greenhouse
     ats_slug: dropbox
     active: true
+  - name: Notion
+    ats_type: ashby
+    ats_slug: notion
+    active: true
+  - name: Ramp
+    ats_type: ashby
+    ats_slug: ramp
+    active: true
+  - name: Linear
+    ats_type: ashby
+    ats_slug: linear
+    active: true
+  - name: Supabase
+    ats_type: ashby
+    ats_slug: supabase
+    active: true
+  - name: Cohere
+    ats_type: ashby
+    ats_slug: cohere
+    active: true
