@@ -7,7 +7,12 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from jobradar.config import CompanyConfig, load_companies
+from jobradar.config import (
+    DEFAULT_PROFILES_PATH,
+    CompanyConfig,
+    load_companies,
+    load_search_profiles,
+)
 from jobradar.db.models import AtsType, RunStatus, Source
 from jobradar.db.session import make_sessionmaker
 from jobradar.pipeline.normalize import normalize_company_name
@@ -16,6 +21,8 @@ from jobradar.pipeline.run import run_source
 FIXTURE: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures" / "greenhouse_jobs.json").read_text(encoding="utf-8")
 )
+
+PROFILES = load_search_profiles(DEFAULT_PROFILES_PATH)
 
 
 def cfg(slug: str, active: bool = True) -> CompanyConfig:
@@ -44,15 +51,26 @@ async def test_partial_run_then_idempotent_rerun(session: AsyncSession) -> None:
     companies = [cfg("alpha"), cfg("beta")]
     async with transport([], {"alpha"}) as client:
         first = await run_source(
-            Source.GREENHOUSE, sessionmaker=maker, client=client, companies=companies
+            Source.GREENHOUSE,
+            sessionmaker=maker,
+            client=client,
+            companies=companies,
+            profiles=PROFILES,
         )
         second = await run_source(
-            Source.GREENHOUSE, sessionmaker=maker, client=client, companies=companies
+            Source.GREENHOUSE,
+            sessionmaker=maker,
+            client=client,
+            companies=companies,
+            profiles=PROFILES,
         )
     await maker.kw["bind"].dispose()
 
     assert first.status == RunStatus.PARTIAL
     assert (first.fetched, first.inserted, first.errors) == (3, 3, 1)
+    assert await count(session, "SELECT COALESCE(SUM(filtered), 0) FROM pipeline_runs") == (
+        first.filtered + second.filtered
+    )
     assert first.error_message is not None and "beta" in first.error_message
     assert (second.inserted, second.fetched) == (0, 3)
     assert await count(session, "SELECT COUNT(*) FROM companies") == 2
@@ -75,6 +93,7 @@ async def test_all_companies_failing_is_failed(session: AsyncSession) -> None:
             sessionmaker=maker,
             client=client,
             companies=[cfg("alpha"), cfg("beta")],
+            profiles=PROFILES,
         )
     await maker.kw["bind"].dispose()
     assert summary.status == RunStatus.FAILED
@@ -89,6 +108,7 @@ async def test_inactive_company_synced_not_fetched(session: AsyncSession) -> Non
             sessionmaker=maker,
             client=client,
             companies=[cfg("alpha"), cfg("gamma", active=False)],
+            profiles=PROFILES,
         )
     await maker.kw["bind"].dispose()
     assert summary.status == RunStatus.SUCCESS
@@ -105,6 +125,7 @@ async def test_crash_marks_run_failed_and_keeps_earlier_companies(session: Async
                 sessionmaker=maker,
                 client=client,
                 companies=[cfg("alpha"), cfg("beta")],
+                profiles=PROFILES,
             )
     await maker.kw["bind"].dispose()
     assert await count(session, "SELECT COUNT(*) FROM raw_postings") == 3

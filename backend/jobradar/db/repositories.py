@@ -6,7 +6,16 @@ from sqlalchemy import CursorResult, func, insert, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from jobradar.db.models import AtsType, Company, PipelineRun, RawPosting, RunStatus, Source
+from jobradar.config import SearchProfileConfig
+from jobradar.db.models import (
+    AtsType,
+    Company,
+    PipelineRun,
+    RawPosting,
+    RunStatus,
+    SearchProfile,
+    Source,
+)
 from jobradar.db.session import utcnow
 
 
@@ -88,6 +97,25 @@ class CompanyRepository:
         )
         result = cast("CursorResult[Any]", await self._session.execute(stmt))
         return int(result.lastrowid)
+
+
+class SearchProfileRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def upsert(self, p: SearchProfileConfig) -> None:
+        values = {
+            "keywords": p.keywords,
+            "exclude_keywords": p.exclude_keywords,
+            "seniority": p.seniority,
+            "workplace": p.workplace,
+            "min_salary": p.min_salary,
+            "regions": p.regions,
+            "max_years_experience": p.max_years_experience,
+            "active": p.active,
+        }
+        stmt = mysql_insert(SearchProfile).values(name=p.name, **values)
+        await self._session.execute(stmt.on_duplicate_key_update(**values))
 
 
 class PipelineRunRepository:

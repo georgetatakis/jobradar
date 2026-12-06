@@ -1,3 +1,4 @@
+import hashlib
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -17,6 +18,15 @@ def normalize_company_name(name: str) -> str:
     while words and words[-1] in _SUFFIXES:
         words.pop()
     return " ".join(words)
+
+
+def _squash(text: str | None) -> str:
+    return " ".join(re.sub(r"[^\w\s]", "", (text or "").lower()).split())
+
+
+def dedupe_key(company_normalized_name: str, title: str, location: str | None) -> str:
+    parts = (company_normalized_name, title, location)
+    return hashlib.sha256("|".join(_squash(x) for x in parts).encode()).hexdigest()
 
 
 class NormalizedPosting(BaseModel):

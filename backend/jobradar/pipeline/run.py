@@ -10,15 +10,23 @@ from jobradar.collectors.base import BaseCollector, CollectorError, CompanyRef
 from jobradar.collectors.greenhouse import GreenhouseCollector
 from jobradar.collectors.http import make_client
 from jobradar.collectors.lever import LeverCollector
-from jobradar.config import CompanyConfig, load_companies
+from jobradar.config import (
+    DEFAULT_PROFILES_PATH,
+    CompanyConfig,
+    SearchProfileConfig,
+    load_companies,
+    load_search_profiles,
+)
 from jobradar.db.models import RunStatus, Source
 from jobradar.db.repositories import (
     CompanyRepository,
     PipelineRunRepository,
     RawPostingRepository,
+    SearchProfileRepository,
 )
 from jobradar.db.session import make_sessionmaker
 from jobradar.pipeline.normalize import normalize_company_name
+from jobradar.pipeline.process import process_pending
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +43,7 @@ class RunSummary(BaseModel):
     status: RunStatus
     fetched: int
     inserted: int
+    filtered: int
     errors: int
     error_message: str | None
 
@@ -45,10 +54,11 @@ async def run_source(
     sessionmaker: async_sessionmaker[AsyncSession],
     client: httpx.AsyncClient,
     companies: list[CompanyConfig],
+    profiles: list[SearchProfileConfig],
 ) -> RunSummary:
     matching = [c for c in companies if c.ats_type.value == source.value]
     collector = COLLECTORS[source](client)
-    fetched = inserted = errors = failed_companies = 0
+    fetched = inserted = errors = failed_companies = filtered = 0
     error_message: str | None = None
     active = [c for c in matching if c.active]
 
@@ -58,6 +68,8 @@ async def run_source(
             company_ids[c.ats_slug] = await CompanyRepository(session).upsert(
                 c.name, normalize_company_name(c.name), c.ats_type, c.ats_slug, c.active
             )
+        for profile in profiles:
+            await SearchProfileRepository(session).upsert(profile)
         await session.commit()
         run_id = await PipelineRunRepository(session).start(source)
         await session.commit()
@@ -81,6 +93,9 @@ async def run_source(
                         inserted += 1
                 errors += result.errors
                 await session.commit()
+            counts = await process_pending(session, source, profiles)
+            filtered = counts.filtered
+            errors += counts.errors
         except Exception as exc:  # the one place a run must record its own failure, then re-raise
             logger.exception("run %d for %s crashed", run_id, source)
             await session.rollback()
@@ -89,6 +104,7 @@ async def run_source(
                 RunStatus.FAILED,
                 fetched=fetched,
                 inserted=inserted,
+                filtered=filtered,
                 errors=errors,
                 error_message=f"{type(exc).__name__}: {exc}",
             )
@@ -106,6 +122,7 @@ async def run_source(
             status,
             fetched=fetched,
             inserted=inserted,
+            filtered=filtered,
             errors=errors,
             error_message=error_message,
         )
@@ -117,19 +134,31 @@ async def run_source(
         status=status,
         fetched=fetched,
         inserted=inserted,
+        filtered=filtered,
         errors=errors,
         error_message=error_message,
     )
 
 
-async def run(source: str, companies_path: Path) -> list[RunSummary]:
+async def run(
+    source: str,
+    companies_path: Path,
+    profiles_path: Path = DEFAULT_PROFILES_PATH,
+) -> list[RunSummary]:
     sources = list(COLLECTORS) if source == "all" else [Source(source)]
     companies = load_companies(companies_path)
+    profiles = load_search_profiles(profiles_path)
     sessionmaker = make_sessionmaker()
     try:
         async with make_client() as client:
             return [
-                await run_source(s, sessionmaker=sessionmaker, client=client, companies=companies)
+                await run_source(
+                    s,
+                    sessionmaker=sessionmaker,
+                    client=client,
+                    companies=companies,
+                    profiles=profiles,
+                )
                 for s in sources
             ]
     finally:
