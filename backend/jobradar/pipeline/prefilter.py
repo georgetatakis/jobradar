@@ -15,7 +15,7 @@ _YEARS_RE = re.compile(
 
 def _find(words: list[str], title: str) -> str | None:
     for w in words:
-        # hyphen and space are interchangeable ("full stack" / "full-stack" are both listed anyway)
+        # exact phrase only: hyphen/space variants must each be listed in the profile
         if re.search(rf"\b{re.escape(w)}\b", title, re.IGNORECASE):
             return w
     return None

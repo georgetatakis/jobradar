@@ -68,9 +68,9 @@ async def test_partial_run_then_idempotent_rerun(session: AsyncSession) -> None:
 
     assert first.status == RunStatus.PARTIAL
     assert (first.fetched, first.inserted, first.errors) == (3, 3, 1)
-    assert await count(session, "SELECT COALESCE(SUM(filtered), 0) FROM pipeline_runs") == (
-        first.filtered + second.filtered
-    )
+    # all 3 fixture postings fail the default profile; the rerun has nothing pending
+    assert (first.filtered, second.filtered) == (3, 0)
+    assert await count(session, "SELECT COALESCE(SUM(filtered), 0) FROM pipeline_runs") == 3
     assert first.error_message is not None and "beta" in first.error_message
     assert (second.inserted, second.fetched) == (0, 3)
     assert await count(session, "SELECT COUNT(*) FROM companies") == 2
