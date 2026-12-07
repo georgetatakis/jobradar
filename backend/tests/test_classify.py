@@ -1,0 +1,95 @@
+from datetime import UTC, datetime
+
+from jobradar.db.models import ClassificationStatus, Job, Seniority, WorkplaceType
+from jobradar.llm.schemas import Classification
+from jobradar.pipeline.classify import (
+    _PROFILE,
+    PROMPT_VERSION,
+    SYSTEM_PROMPT,
+    apply_classification,
+    mark_unclassified,
+)
+
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def _cls(**kw: object) -> Classification:
+    base: dict[str, object] = {
+        "seniority": "entry",
+        "workplace_type": "remote",
+        "tags": ["Python"],
+        "fit_score": 70,
+        "fit_reason": "ok",
+    }
+    return Classification.model_validate(base | kw)
+
+
+def _job(workplace: WorkplaceType = WorkplaceType.UNKNOWN) -> Job:
+    return Job(title="t", description_text="d", workplace_type=workplace)
+
+
+def test_salary_hour() -> None:
+    job = _job()
+    apply_classification(
+        job, _cls(salary_min=20, salary_max=30, salary_period="hour", salary_currency="USD"), NOW
+    )
+    assert (job.salary_min, job.salary_max, job.salary_currency) == (41600, 62400, "USD")
+
+
+def test_salary_month() -> None:
+    job = _job()
+    apply_classification(job, _cls(salary_min=3000, salary_max=4000, salary_period="month"), NOW)
+    assert (job.salary_min, job.salary_max) == (36000, 48000)
+
+
+def test_salary_year_and_none() -> None:
+    job = _job()
+    apply_classification(job, _cls(salary_min=70000, salary_max=90000, salary_period="year"), NOW)
+    assert (job.salary_min, job.salary_max) == (70000, 90000)
+    apply_classification(job, _cls(salary_min=70000, salary_max=90000), NOW)
+    assert job.salary_min == 70000
+    apply_classification(job, _cls(), NOW)
+    assert job.salary_min is None
+
+
+def test_workplace_known_wins() -> None:
+    job = _job(WorkplaceType.HYBRID)
+    apply_classification(job, _cls(workplace_type="remote"), NOW)
+    assert job.workplace_type == WorkplaceType.HYBRID
+
+
+def test_workplace_filled_when_unknown() -> None:
+    job = _job()
+    apply_classification(job, _cls(workplace_type="remote"), NOW)
+    assert job.workplace_type == WorkplaceType.REMOTE
+
+
+def test_tags_trimmed_and_deduped() -> None:
+    job = _job()
+    tags = ["Python", "python", "SQL"] + [f"t{i}" for i in range(15)]
+    apply_classification(job, _cls(tags=tags), NOW)
+    assert job.tags[:2] == ["python", "sql"]
+    assert len(job.tags) == 10
+
+
+def test_applied_fields() -> None:
+    job = _job()
+    apply_classification(job, _cls(), NOW)
+    assert job.seniority == Seniority.ENTRY
+    assert job.classification_status == ClassificationStatus.CLASSIFIED
+    assert job.prompt_version == PROMPT_VERSION
+    assert job.classified_at == NOW
+
+
+def test_mark_unclassified() -> None:
+    job = _job()
+    mark_unclassified(job, NOW)
+    assert job.classification_status == ClassificationStatus.UNCLASSIFIED
+    assert job.prompt_version == PROMPT_VERSION
+
+
+def test_prompt_version_and_prompt() -> None:
+    assert PROMPT_VERSION.startswith("classify_v1-")
+    assert len(PROMPT_VERSION) <= 32
+    assert _PROFILE in SYSTEM_PROMPT
+    assert "{profile}" not in SYSTEM_PROMPT

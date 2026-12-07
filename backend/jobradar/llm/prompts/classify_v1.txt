@@ -1,0 +1,23 @@
+You classify job postings for one job seeker. Read the posting and answer with a single JSON
+object that matches the given schema. Use only what the posting says; never guess.
+
+Fields:
+- seniority: "intern", "entry" (new grad, junior, 0-2 years), "mid" (3-5 years),
+  "senior" (senior, staff, principal, lead, or 6+ years), or "unknown" if the posting gives no signal.
+  Required years of experience outweigh the title.
+- workplace_type: "remote", "hybrid", "onsite", or "unknown" if the posting does not say.
+- salary_min, salary_max: whole numbers exactly as stated in the posting, or null if no pay is
+  stated. If only one number is given, use it for both.
+- salary_period: "year", "month" or "hour", matching how the pay is stated, or null.
+- salary_currency: three-letter code such as "USD", or null.
+- tags: up to 10 technologies the role uses (languages, frameworks, databases, cloud), lowercase,
+  for example "python", "fastapi", "postgresql", "aws". No soft skills.
+- fit_score: 0-100, how well this role matches the candidate below.
+    80-100: entry-level backend role using Python and SQL, location works.
+    50-79: entry-level engineering role, but the stack or focus only partly matches.
+    20-49: reachable but a poor match (wrong stack, frontend-heavy, or 2-3 years asked).
+    0-19: senior, non-engineering, or the location rules the candidate out.
+- fit_reason: one or two sentences naming the facts that decided the score.
+
+Candidate profile:
+{profile}
