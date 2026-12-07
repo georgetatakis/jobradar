@@ -14,18 +14,25 @@ python --version        # 3.12+
 node -v                 # done
 docker --version        # Docker Desktop on Windows/Mac
 gh --version            # GitHub CLI
-ollama --version
+nvidia-smi              # NVIDIA driver; Docker Desktop passes the GPU through WSL2
 claude --version
 ```
 Then:
 ```
 gh auth login           # sign in to GitHub
 claude update           # newest Claude Code
-ollama pull qwen2.5:14b
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   # once, so .\tasks.ps1 can run
 ```
-Confirm Ollama returns JSON (verified 2026-12-05, from the host and from a container via
-`host.docker.internal:11434`):
+Ollama runs in Docker as the `ollama` compose service, not as the Windows app (the app lost the
+GPU and fell back to CPU). Quit the Windows app if it is installed, so it doesn't hold port 11434.
+Models are stored in `%USERPROFILE%\.ollama` on the host and mounted into the container.
+```
+docker compose up -d ollama
+docker compose exec ollama ollama pull qwen2.5:14b
+docker compose exec ollama ollama ps      # after a first request: PROCESSOR must say 100% GPU
+```
+Confirm Ollama returns JSON. From the host it is `localhost:11434`; from other compose
+services it is `http://ollama:11434`:
 ```
 Invoke-RestMethod localhost:11434/api/generate -Method Post -ContentType application/json `
   -Body '{"model":"qwen2.5:14b","prompt":"Return JSON with key ok=true","format":"json","stream":false}'

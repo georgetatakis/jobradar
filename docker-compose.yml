@@ -25,6 +25,22 @@ services:
       mysql:
         condition: service_healthy
 
+  ollama:
+    image: ollama/ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      # models live on the host, so recreating the container never re-downloads them
+      - ~/.ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
   web:
     build: ./frontend
     restart: unless-stopped

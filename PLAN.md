@@ -61,8 +61,8 @@ You keep a `companies.yaml` list and the collector walks it.
   React frontend (browser, any device on your network)
 ```
 
-Everything runs in Docker Compose: `mysql`, `api`, `worker`, `web`. Ollama runs on the host
-so it gets the GPU directly.
+Everything runs in Docker Compose: `mysql`, `api`, `worker`, `web`, plus `ollama` with
+GPU access through Docker Desktop's NVIDIA support.
 
 ## Stack
 
