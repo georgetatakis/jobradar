@@ -7,6 +7,7 @@ import httpx
 from jobradar.db.models import ClassificationStatus, Job, WorkplaceType
 from jobradar.llm.client import chat_json
 from jobradar.llm.schemas import Classification
+from jobradar.pipeline.location import classify_location
 from jobradar.pipeline.salary import annualize, parse_salary
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -45,6 +46,12 @@ def apply_classification(job: Job, c: Classification, now: datetime) -> None:
     job.seniority = c.seniority
     job.fit_score = c.fit_score
     job.fit_reason = c.fit_reason
+    # shortcut: Job stores only the joined location string, not the source country, so a
+    # country-only signal is missed; upgrade if a non-US job slips past.
+    if classify_location([job.location] if job.location else [], None) == "other":
+        job.fit_score = min(c.fit_score, 10)
+        if job.fit_score < c.fit_score:
+            job.fit_reason += " Capped at 10: located outside the US."
     # dict.fromkeys dedupes and keeps order
     job.tags = list(dict.fromkeys(t.strip().lower() for t in c.tags if t.strip()))[:10]
     parsed = parse_salary(job.description_text)

@@ -64,6 +64,29 @@ def test_salary_regex_wins_over_model() -> None:
     assert (job.salary_min, job.salary_max, job.salary_currency) == (100000, 120000, "USD")
 
 
+def test_cap_non_us_location() -> None:
+    job = _job(location="Taiwan")
+    apply_classification(job, _cls(fit_score=25), NOW)
+    assert job.fit_score == 10
+    assert "Capped at 10: located outside the US." in job.fit_reason
+
+
+def test_cap_not_applied_when_already_low() -> None:
+    job = _job(location="Taiwan")
+    apply_classification(job, _cls(fit_score=5), NOW)
+    assert job.fit_score == 5
+    assert "Capped" not in job.fit_reason
+
+
+def test_no_cap_us_or_missing_location() -> None:
+    job = _job(location="New York, NY")
+    apply_classification(job, _cls(fit_score=80), NOW)
+    assert job.fit_score == 80
+    job = _job()
+    apply_classification(job, _cls(fit_score=80), NOW)
+    assert job.fit_score == 80
+
+
 def test_workplace_known_wins() -> None:
     job = _job(WorkplaceType.HYBRID)
     apply_classification(job, _cls(workplace_type="remote"), NOW)
