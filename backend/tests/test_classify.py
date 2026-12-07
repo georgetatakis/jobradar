@@ -7,6 +7,7 @@ from jobradar.pipeline.classify import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
     apply_classification,
+    load_prompt,
     mark_unclassified,
 )
 
@@ -124,7 +125,13 @@ def test_mark_unclassified() -> None:
 
 
 def test_prompt_version_and_prompt() -> None:
-    assert PROMPT_VERSION.startswith("classify_v1-")
+    assert PROMPT_VERSION.startswith("classify_v3-")
     assert len(PROMPT_VERSION) <= 32
     assert _PROFILE in SYSTEM_PROMPT
     assert "{profile}" not in SYSTEM_PROMPT
+
+
+def test_load_prompt_by_name() -> None:
+    system, version = load_prompt("classify_v2")
+    assert version.startswith("classify_v2-")
+    assert "{profile}" not in system

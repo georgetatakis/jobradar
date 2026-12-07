@@ -11,12 +11,21 @@ from jobradar.pipeline.location import classify_location
 from jobradar.pipeline.salary import annualize, parse_salary
 
 _ROOT = Path(__file__).resolve().parents[2]
-PROMPT_PATH = _ROOT / "jobradar" / "llm" / "prompts" / "classify_v1.txt"
+PROMPTS_DIR = _ROOT / "jobradar" / "llm" / "prompts"
+PROMPT_NAME = "classify_v3"
 PROFILE_PATH = _ROOT.parent / "config" / "target_profile.md"
 
 _PROFILE = PROFILE_PATH.read_text(encoding="utf-8")
-SYSTEM_PROMPT = PROMPT_PATH.read_text(encoding="utf-8").replace("{profile}", _PROFILE)
-PROMPT_VERSION = "classify_v1-" + hashlib.sha256(_PROFILE.encode("utf-8")).hexdigest()[:8]
+
+
+def load_prompt(name: str) -> tuple[str, str]:
+    """Return (system prompt with the profile filled in, prompt version) for a prompt file."""
+    text = (PROMPTS_DIR / f"{name}.txt").read_text(encoding="utf-8")
+    version = f"{name}-" + hashlib.sha256(_PROFILE.encode("utf-8")).hexdigest()[:8]
+    return text.replace("{profile}", _PROFILE), version
+
+
+SYSTEM_PROMPT, PROMPT_VERSION = load_prompt(PROMPT_NAME)
 
 # shortcut: 12_000 chars is roughly 3k tokens, which fits num_ctx 8192 with the prompt;
 # upgrade when num_ctx grows or long postings lose needed detail (chunk or summarize).
@@ -32,11 +41,13 @@ def build_user_message(job: Job) -> str:
     )
 
 
-async def classify_job(client: httpx.AsyncClient, model: str, job: Job) -> Classification:
+async def classify_job(
+    client: httpx.AsyncClient, model: str, job: Job, system: str = SYSTEM_PROMPT
+) -> Classification:
     return await chat_json(
         client,
         model=model,
-        system=SYSTEM_PROMPT,
+        system=system,
         user=build_user_message(job),
         schema=Classification,
     )
