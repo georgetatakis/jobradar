@@ -142,11 +142,11 @@ Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
 
 ### Phase 1 — Data pipeline (the core, ~1 week)
 - [x] Alembic migrations for v1 tables
-- [ ] Greenhouse collector + tests with recorded fixtures
-- [ ] Lever, Ashby collectors
+- [x] Greenhouse collector + tests with recorded fixtures
+- [x] Lever, Ashby collectors
 - [ ] Adzuna collector
-- [ ] Normalizer: HTML → text, dedupe across sources (company + normalized title + location)
-- [ ] Keyword pre-filter (drop "Senior", "Staff", "Principal", "10+ years" before the LLM sees them)
+- [x] Normalizer: HTML → text, dedupe across sources (company + normalized title + location)
+- [x] Keyword pre-filter (drop "Senior", "Staff", "Principal", "10+ years" before the LLM sees them)
 - [ ] Classifier: prompt + Pydantic schema, retries on bad JSON, store fit_score + reason
 - [ ] Worker with APScheduler, `pipeline_runs` logging
 - [ ] CLI: `python -m jobradar run --source greenhouse` for manual runs

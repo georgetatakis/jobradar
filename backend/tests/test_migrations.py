@@ -49,6 +49,7 @@ def test_foreign_keys_restrict(migrated: Engine) -> None:
         "fk_raw_postings_job_id_jobs",
         "fk_jobs_raw_posting_id_raw_postings",
         "fk_jobs_company_id_companies",
+        "fk_raw_postings_company_id_companies",
     }
     assert all(fk["options"].get("ondelete") == "RESTRICT" for fk in fks.values())
 
@@ -174,3 +175,20 @@ def test_downgrade_then_upgrade(alembic_cfg: Config, migrated: Engine) -> None:
     assert set(inspect(migrated).get_table_names()) == {"alembic_version"}
     command.upgrade(alembic_cfg, "head")
     assert set(inspect(migrated).get_table_names()) == TABLES | {"alembic_version"}
+
+
+def test_downgrade_one_step_drops_new_columns(alembic_cfg: Config, migrated: Engine) -> None:
+    def cols(t: str) -> set[str]:
+        return {c["name"] for c in inspect(migrated).get_columns(t)}
+
+    assert {"company_id", "filter_reason"} <= cols("raw_postings")
+    assert {"regions", "max_years_experience"} <= cols("search_profiles")
+    command.downgrade(alembic_cfg, "3f9c1a7b2d40")
+    insp = inspect(migrated)
+    assert not {"company_id", "filter_reason"} & cols("raw_postings")
+    assert not {"regions", "max_years_experience"} & cols("search_profiles")
+    assert "ix_raw_company_id" not in {i["name"] for i in insp.get_indexes("raw_postings")}
+    assert "fk_raw_postings_company_id_companies" not in {
+        fk["name"] for fk in insp.get_foreign_keys("raw_postings")
+    }
+    command.upgrade(alembic_cfg, "head")

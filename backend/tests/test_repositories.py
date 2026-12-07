@@ -20,46 +20,71 @@ async def _raw(s: AsyncSession) -> RawPosting:
     return (await s.execute(select(RawPosting))).scalar_one()
 
 
+async def _company(s: AsyncSession, slug: str = "acme") -> int:
+    return await CompanyRepository(s).upsert(slug, slug, AtsType.GREENHOUSE, slug)
+
+
 async def test_raw_upsert_unchanged_keeps_processed(session: AsyncSession) -> None:
     repo = RawPostingRepository(session)
-    assert await repo.upsert(Source.GREENHOUSE, "1", {"a": 1}) is True
+    cid = await _company(session)
+    assert await repo.upsert(Source.GREENHOUSE, "1", {"a": 1}, company_id=cid) is True
     await session.execute(
-        update(RawPosting).values(processed_at=PAST, outcome=Outcome.JOB, last_seen_at=PAST)
+        update(RawPosting).values(
+            processed_at=PAST, outcome=Outcome.JOB, filter_reason="kept", last_seen_at=PAST
+        )
     )
-    assert await repo.upsert(Source.GREENHOUSE, "1", {"a": 1}) is False
+    assert await repo.upsert(Source.GREENHOUSE, "1", {"a": 1}, company_id=cid) is False
     assert (await session.scalar(select(func.count()).select_from(RawPosting))) == 1
     row = await _raw(session)
     assert row.last_seen_at > PAST + timedelta(days=1)
     assert row.processed_at == PAST
     assert row.outcome == Outcome.JOB
+    assert row.filter_reason == "kept"
+    assert row.company_id == cid
 
 
 async def test_raw_upsert_changed_resets_processing(session: AsyncSession) -> None:
     repo = RawPostingRepository(session)
-    await repo.upsert(Source.GREENHOUSE, "1", {"a": 1})
+    cid = await _company(session)
+    await repo.upsert(Source.GREENHOUSE, "1", {"a": 1}, company_id=cid)
     old_hash = (await _raw(session)).payload_hash
-    await session.execute(update(RawPosting).values(processed_at=PAST, outcome=Outcome.JOB))
-    assert await repo.upsert(Source.GREENHOUSE, "1", {"a": 2}) is False
+    await session.execute(
+        update(RawPosting).values(processed_at=PAST, outcome=Outcome.JOB, filter_reason="x")
+    )
+    assert await repo.upsert(Source.GREENHOUSE, "1", {"a": 2}, company_id=cid) is False
     session.expire_all()
     row = await _raw(session)
     assert row.payload == {"a": 2}
     assert row.payload_hash != old_hash
     assert row.processed_at is None
     assert row.outcome is None
+    assert row.filter_reason is None
+
+
+async def test_raw_upsert_sets_and_overwrites_company_id(session: AsyncSession) -> None:
+    repo = RawPostingRepository(session)
+    a = await _company(session, "acme")
+    b = await _company(session, "beta")
+    await repo.upsert(Source.GREENHOUSE, "1", {"a": 1}, company_id=a)
+    assert (await _raw(session)).company_id == a
+    await repo.upsert(Source.GREENHOUSE, "1", {"a": 1}, company_id=b)
+    session.expire_all()
+    assert (await _raw(session)).company_id == b
 
 
 async def test_raw_hash_is_key_order_independent(session: AsyncSession) -> None:
     repo = RawPostingRepository(session)
-    await repo.upsert(Source.GREENHOUSE, "1", {"a": 1, "b": 2})
+    cid = await _company(session)
+    await repo.upsert(Source.GREENHOUSE, "1", {"a": 1, "b": 2}, company_id=cid)
     await session.execute(update(RawPosting).values(processed_at=PAST))
-    await repo.upsert(Source.GREENHOUSE, "1", {"b": 2, "a": 1})
+    await repo.upsert(Source.GREENHOUSE, "1", {"b": 2, "a": 1}, company_id=cid)
     assert (await _raw(session)).processed_at == PAST
 
 
 def test_raw_upsert_assigns_payload_hash_last() -> None:
     sql = str(
         RawPostingRepository(None)  # type: ignore[arg-type]
-        ._upsert_stmt(Source.GREENHOUSE, "1", {})
+        ._upsert_stmt(Source.GREENHOUSE, "1", {}, company_id=1)
         .compile(dialect=mysql.dialect())
     )
     assignments = sql.split("ON DUPLICATE KEY UPDATE")[1]
