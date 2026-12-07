@@ -24,8 +24,12 @@ def _cls(**kw: object) -> Classification:
     return Classification.model_validate(base | kw)
 
 
-def _job(workplace: WorkplaceType = WorkplaceType.UNKNOWN) -> Job:
-    return Job(title="t", description_text="d", workplace_type=workplace)
+def _job(
+    workplace: WorkplaceType = WorkplaceType.UNKNOWN,
+    description: str = "d",
+    location: str | None = None,
+) -> Job:
+    return Job(title="t", description_text=description, workplace_type=workplace, location=location)
 
 
 def test_salary_hour() -> None:
@@ -50,6 +54,14 @@ def test_salary_year_and_none() -> None:
     assert job.salary_min == 70000
     apply_classification(job, _cls(), NOW)
     assert job.salary_min is None
+
+
+def test_salary_regex_wins_over_model() -> None:
+    job = _job(description="Pay is $100,000 - $120,000 per year")
+    apply_classification(
+        job, _cls(salary_min=1, salary_max=2, salary_period="year", salary_currency="EUR"), NOW
+    )
+    assert (job.salary_min, job.salary_max, job.salary_currency) == (100000, 120000, "USD")
 
 
 def test_workplace_known_wins() -> None:
