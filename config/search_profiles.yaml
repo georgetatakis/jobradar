@@ -2,7 +2,7 @@ profiles:
   - name: backend-entry
     active: true
     keywords: [engineer, engineering, developer, programmer, software, backend, back-end, back end, python, sql, data, database, platform, api, full stack, full-stack, fullstack, infrastructure, devops, sre, site reliability, integration, member of technical staff]
-    exclude_keywords: [senior, sr, staff, principal, lead, manager, director, head of, vp, vice president, chief, architect, distinguished, fellow, iii, iv, sales, solutions, support, customer, account, recruiter, recruiting, marketing, mechanical, electrical, hardware, firmware, embedded, ios, android]
+    exclude_keywords: [senior, sr, staff, principal, lead, manager, director, head of, vp, vice president, chief, architect, distinguished, fellow, iii, iv, sales, solutions, customer support, technical support, customer, account, recruiter, recruiting, marketing, mechanical, electrical, hardware, firmware, embedded, ios, android]
     seniority: []
     workplace: []
     min_salary: null
