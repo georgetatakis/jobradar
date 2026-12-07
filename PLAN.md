@@ -149,7 +149,7 @@ Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
 - [x] Keyword pre-filter (drop "Senior", "Staff", "Principal", "10+ years" before the LLM sees them)
 - [ ] Classifier: prompt + Pydantic schema, retries on bad JSON, store fit_score + reason
 - [ ] Worker with APScheduler, `pipeline_runs` logging
-- [ ] CLI: `python -m jobradar run --source greenhouse` for manual runs
+- [x] CLI: `python -m jobradar run --source greenhouse` for manual runs
 
 **Done when:** worker runs unattended for 48 hours and `jobs` has a few hundred classified rows.
 
