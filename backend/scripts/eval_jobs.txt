@@ -1,0 +1,28 @@
+# raw_postings.id, one per line. Raw ids survive reprocessing; job ids do not.
+# Original 15 (v1 vs v2):
+5837  # job 159 Ramp: Software Engineer, Backend, Accounting
+6914  # job 236 Palantir: Forward Deployed Software Engineer - US Government
+7061  # job 294 Palantir: Software Engineer, Internship
+6923  # job 242 Palantir: Forward Deployed Software Engineer, Internship - US Government
+6828  # job 208 Palantir: Backend Software Engineer - Infrastructure
+6924  # job 243 Palantir: Forward Deployed Software Engineer, Internship - US Government
+2520  # job 113 Reddit: Software Engineer, Content Platform
+6933  # job 250 Palantir: Forward Deployed Software Engineer, New Grad - Warp Speed
+580   # job 28 Stripe: Software Engineer (Taiwan)
+7029  # job 270 Palantir: Site Reliability Engineer - US Government
+6881  # job 214 Palantir: Forward Deployed Engineer - Mixed Reality
+1847  # job 68 Cloudflare: Incident Response Engineer, SIRT
+1475  # job 47 Robinhood: Software Engineer, Agentic Trading
+6925  # job 244 Palantir: Forward Deployed Software Engineer, Internship - Warp Speed
+6960  # job 259 Palantir: Mixed Reality Developer
+# Added for v3, non-Palantir:
+5605  # job 136 Notion: Software Engineer, New Grad (Dec 2026)
+5819  # job 155 Ramp: Software Engineering Intern, Backend
+600   # job 34 Stripe: Software Engineer, New Grad
+2234  # job 87 Cloudflare: Systems Engineer, Data Intelligence & Analytics Team
+6040  # job 193 Cohere: Software Engineer, Data Infrastructure
+2517  # job 110 Reddit: Software Engineer, Ads
+2288  # job 100 Twilio: Developer Software Engineer, P2
+5971  # job 182 Supabase: SDK Engineer - Python
+6726  # job 197 Spotify: Backend Engineer - Data Infrastructure
+1476  # job 48 Robinhood: Software Engineer, Backend
