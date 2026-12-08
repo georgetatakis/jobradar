@@ -1,18 +1,25 @@
 import hashlib
+import logging
 import re
 from datetime import datetime
 from pathlib import Path
 
 import httpx
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from jobradar.db.models import ClassificationStatus, Job, Seniority, WorkplaceType
-from jobradar.llm.client import chat_json
+from jobradar.db.session import utcnow
+from jobradar.llm.client import LLMOutputError, OllamaUnavailableError, chat_json
 from jobradar.llm.schemas import Classification
 from jobradar.pipeline.location import LocationClass, classify_location
 from jobradar.pipeline.prefilter import max_years
 from jobradar.pipeline.salary import parse_salary
 from jobradar.pipeline.tech_tags import match_tags
 from jobradar.pipeline.workplace import detect_workplace
+
+logger = logging.getLogger(__name__)
 
 _ROOT = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = _ROOT / "jobradar" / "llm" / "prompts"
@@ -130,3 +137,47 @@ def mark_unclassified(job: Job, now: datetime) -> None:
     job.classification_status = ClassificationStatus.UNCLASSIFIED
     job.prompt_version = PROMPT_VERSION
     job.classified_at = now
+
+
+class ClassifyCounts(BaseModel):
+    classified: int = 0
+    unclassified: int = 0
+    stopped: bool = False
+
+
+async def classify_pending(
+    session: AsyncSession, client: httpx.AsyncClient, model: str
+) -> ClassifyCounts:
+    counts = ClassifyCounts()
+    # shortcut: loads all pending jobs at once, fine for hundreds; batch when it reaches thousands.
+    jobs = (
+        (
+            await session.execute(
+                select(Job)
+                .where(Job.classification_status == ClassificationStatus.PENDING)
+                .order_by(Job.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for done, job in enumerate(jobs, start=1):
+        compute_facts(job)
+        try:
+            c = await classify_job(client, model, job)
+        except LLMOutputError as exc:
+            logger.warning("job %d unclassified: %s", job.id, exc)
+            mark_unclassified(job, utcnow())
+            counts.unclassified += 1
+        except OllamaUnavailableError as exc:
+            logger.error("ollama unavailable at job %d, stopping: %s", job.id, exc)
+            await session.rollback()  # drop the facts computed for this job; it stays pending
+            counts.stopped = True
+            break
+        else:
+            apply_classification(job, c, utcnow())
+            counts.classified += 1
+        await session.commit()
+        if done % 25 == 0:
+            logger.info("classified %d of %d pending jobs", done, len(jobs))
+    return counts
