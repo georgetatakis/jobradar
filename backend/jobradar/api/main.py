@@ -1,9 +1,25 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-app = FastAPI(title="JobRadar")
+from jobradar.api import pipeline
+from jobradar.db.session import make_sessionmaker
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.sessionmaker = make_sessionmaker()
+    try:
+        yield
+    finally:
+        await app.state.sessionmaker.kw["bind"].dispose()
+
+
+app = FastAPI(title="JobRadar", lifespan=lifespan)
+app.include_router(pipeline.router)
 
 
 class HealthResponse(BaseModel):

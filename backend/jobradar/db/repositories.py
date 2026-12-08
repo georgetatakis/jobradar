@@ -3,8 +3,8 @@ import json
 from datetime import datetime
 from typing import Any, cast
 
-from pydantic import BaseModel, field_validator
-from sqlalchemy import CursorResult, func, insert, text, update
+from pydantic import BaseModel, ConfigDict, field_validator
+from sqlalchemy import CursorResult, func, insert, select, text, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,7 +18,23 @@ from jobradar.db.models import (
     SearchProfile,
     Source,
 )
-from jobradar.db.session import utcnow
+from jobradar.db.session import UtcDatetime, utcnow
+
+
+class PipelineRunOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    source: Source
+    status: RunStatus
+    started_at: UtcDatetime
+    finished_at: UtcDatetime | None
+    fetched: int
+    inserted: int
+    filtered: int
+    classified: int
+    errors: int
+    error_message: str | None
 
 
 class RawPostingRepository:
@@ -161,6 +177,14 @@ class PipelineRunRepository:
                 error_message=error_message,
             )
         )
+
+    async def recent(self, limit: int) -> list[PipelineRunOut]:
+        rows = await self._session.scalars(
+            select(PipelineRun)
+            .order_by(PipelineRun.started_at.desc(), PipelineRun.id.desc())
+            .limit(limit)
+        )
+        return [PipelineRunOut.model_validate(r) for r in rows]
 
 
 class RankedJob(BaseModel):

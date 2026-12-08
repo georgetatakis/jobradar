@@ -1,6 +1,8 @@
 import os
 from datetime import UTC, datetime
+from typing import Annotated
 
+from pydantic import AfterValidator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 
@@ -17,3 +19,7 @@ def make_sessionmaker(url: str | None = None) -> async_sessionmaker[AsyncSession
 def utcnow() -> datetime:
     # columns are DATETIME(6) without tz; we store naive UTC
     return datetime.now(UTC).replace(tzinfo=None)
+
+
+# DB stores naive UTC; this labels it UTC so JSON carries the offset.
+UtcDatetime = Annotated[datetime, AfterValidator(lambda d: d.replace(tzinfo=UTC))]
