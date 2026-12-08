@@ -21,7 +21,7 @@ def _find(words: list[str], title: str) -> str | None:
     return None
 
 
-def _max_years(text: str) -> int | None:
+def max_years(text: str) -> int | None:
     # shortcut: "preferred" years count as required; refine if this drops good jobs
     values = [int(m.group(1)) for m in _YEARS_RE.finditer(text) if 1 <= int(m.group(1)) <= 30]
     return max(values) if values else None
@@ -38,7 +38,7 @@ def _check(posting: NormalizedPosting, profile: SearchProfileConfig) -> str | No
         if c != "unclear" and c not in profile.regions:
             return f"region: {c} ({posting.location})"
     if profile.max_years_experience is not None:
-        years = _max_years(posting.description_text)
+        years = max_years(posting.description_text)
         if years is not None and years > profile.max_years_experience:
             return f"experience: {years}+ years"
     return None

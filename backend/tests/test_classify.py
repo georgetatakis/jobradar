@@ -30,8 +30,11 @@ def _job(
     workplace: WorkplaceType = WorkplaceType.UNKNOWN,
     description: str = "d",
     location: str | None = None,
+    title: str = "t",
 ) -> Job:
-    return Job(title="t", description_text=description, workplace_type=workplace, location=location)
+    return Job(
+        title=title, description_text=description, workplace_type=workplace, location=location
+    )
 
 
 def test_salary_hour() -> None:
@@ -163,3 +166,21 @@ def test_tags_must_appear_in_text() -> None:
     assert _tags("We go above and beyond.", ["go"]) == []
     assert _tags("We use JavaScript.", ["java"]) == []
     assert _tags("We use C++.", ["c++"]) == ["c++"]
+
+
+def _sen(model: str, description: str = "d", title: str = "t") -> Seniority:
+    job = _job(description=description, title=title)
+    apply_classification(job, _cls(seniority=model), NOW)
+    return job.seniority
+
+
+def test_seniority_rules() -> None:
+    assert _sen("senior", "3+ years of experience") == Seniority.MID
+    assert _sen("senior") == Seniority.UNKNOWN
+    assert _sen("senior", title="Senior Software Engineer") == Seniority.SENIOR
+    assert _sen("senior", "3+ years of experience", title="Senior Software Engineer") == (
+        Seniority.MID
+    )
+    assert _sen("entry", "8+ years of experience") == Seniority.SENIOR
+    assert _sen("mid", "2+ years of experience") == Seniority.ENTRY
+    assert _sen("intern", "3+ years of experience") == Seniority.INTERN

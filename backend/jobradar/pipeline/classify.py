@@ -5,10 +5,11 @@ from pathlib import Path
 
 import httpx
 
-from jobradar.db.models import ClassificationStatus, Job, WorkplaceType
+from jobradar.db.models import ClassificationStatus, Job, Seniority, WorkplaceType
 from jobradar.llm.client import chat_json
 from jobradar.llm.schemas import Classification
 from jobradar.pipeline.location import LocationClass, classify_location
+from jobradar.pipeline.prefilter import max_years
 from jobradar.pipeline.salary import annualize, parse_salary
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +47,7 @@ _TAG_ALIASES = {
     "js": "javascript",
     "nodejs": "node.js",
 }
+_SENIOR_TITLE = re.compile(r"\b(?:senior|sr\.?|staff|principal|lead)\b", re.IGNORECASE)
 
 
 def _location_class(job: Job) -> LocationClass:
@@ -62,6 +64,18 @@ def _in_text(spelling: str, text: str) -> bool:
 def _tag_in_text(tag: str, text: str) -> bool:
     spellings = [tag, *(a for a, canon in _TAG_ALIASES.items() if canon == tag)]
     return any(_in_text(s, text) for s in spellings)
+
+
+def _seniority(model: Seniority, title: str, description: str) -> Seniority:
+    if model == Seniority.INTERN:
+        return model
+    years = max_years(description)
+    if years is not None:
+        return Seniority.ENTRY if years <= 2 else Seniority.MID if years <= 5 else Seniority.SENIOR
+    if _SENIOR_TITLE.search(title):
+        return Seniority.SENIOR
+    # senior needs a title word or 6+ years
+    return Seniority.UNKNOWN if model == Seniority.SENIOR else model
 
 
 def build_user_message(job: Job) -> str:
@@ -87,7 +101,7 @@ async def classify_job(
 
 
 def apply_classification(job: Job, c: Classification, now: datetime) -> None:
-    job.seniority = c.seniority
+    job.seniority = _seniority(c.seniority, job.title, job.description_text)
     job.fit_score = c.fit_score
     job.fit_reason = c.fit_reason
     # shortcut: Job stores only the joined location string, not the source country, so a
