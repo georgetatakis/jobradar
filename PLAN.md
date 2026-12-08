@@ -42,7 +42,7 @@ You keep a `companies.yaml` list and the collector walks it.
 ```
 ┌──────────────── 3090 desktop (always on) ────────────────┐
 │                                                          │
-│  Scheduler (APScheduler, every 2h)                       │
+│  Scheduler (asyncio loop, every 6h)                      │
 │     │                                                    │
 │     ▼                                                    │
 │  Collectors ──► raw_postings (MySQL) ──► Normalizer      │
@@ -73,7 +73,7 @@ GPU access through Docker Desktop's NVIDIA support.
 | DB | MySQL 8 | You asked for it |
 | DB access | SQLAlchemy 2.0 + Alembic migrations | Shows you know ORMs *and* migrations; write raw SQL for reports so you show SQL too |
 | HTTP | httpx (async) | |
-| Scheduler | APScheduler inside the worker | Simpler than Celery for one machine |
+| Scheduler | Plain asyncio loop inside the worker | One job on one interval; no dependency needed |
 | Local LLM | Ollama + Qwen2.5 14B Instruct (Q4) | Fits in 24 GB VRAM with room; good at JSON output. Llama 3.1 8B as fallback |
 | Frontend | React + TypeScript + Vite + Tailwind + TanStack Query | Most common pairing in job postings; TS shows discipline |
 | Tests | pytest, pytest-asyncio, testcontainers (real MySQL in tests) | |
@@ -148,7 +148,8 @@ Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
 - [x] Normalizer: HTML → text, dedupe across sources (company + normalized title + location)
 - [x] Keyword pre-filter (drop "Senior", "Staff", "Principal", "10+ years" before the LLM sees them)
 - [x] Classifier: prompt + Pydantic schema, retries on bad JSON, store fit_score + reason
-- [ ] Worker with APScheduler, `pipeline_runs` logging
+- [ ] Worker as a plain asyncio loop (every 6 hours, no overlapping runs), `pipeline_runs` logging
+  <!-- shortcut: one fixed interval for all sources; switch to APScheduler when sources need different schedules or cron-style times. -->
 - [x] CLI: `python -m jobradar run --source greenhouse` for manual runs
 
 **Done when:** worker runs unattended for 48 hours and `jobs` has a few hundred classified rows.
