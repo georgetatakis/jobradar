@@ -107,11 +107,57 @@ def test_user_message_header() -> None:
 
 
 def test_user_message_not_stated_and_none() -> None:
-    msg = build_user_message(_facts(location="Taiwan"))
+    msg = build_user_message(_facts(title="Junior Engineer", location="Taiwan"))
     assert msg.startswith("Location check: outside the US\n")
     assert "Salary: not stated\n" in msg
     assert "Technologies named: none\n" in msg
     assert build_user_message(_facts()).startswith("Location check: unclear\n")
+
+
+def test_salary_line_omitted_when_seniority_unknown() -> None:
+    desc = "Salary $100,000 - $120,000 per year."
+    assert "Salary:" not in build_user_message(_facts(description=desc))
+    assert "Salary:" in build_user_message(_facts(title="Junior Engineer", description=desc))
+
+
+def _intern(description: str = "d", location: str | None = None) -> Job:
+    return _facts(title="Software Engineer Intern", description=description, location=location)
+
+
+def test_cap_intern() -> None:
+    job = _intern()
+    apply_classification(job, _cls(fit_score=80), NOW)
+    assert job.fit_score == 25
+    assert job.fit_reason.endswith(" Capped at 25: internship.")
+    job = _intern()
+    apply_classification(job, _cls(fit_score=20), NOW)
+    assert (job.fit_score, job.fit_reason) == (20, "ok")
+
+
+def test_intern_open_to_recent_grads_not_capped() -> None:
+    job = _intern("Recent graduates are eligible to apply.")
+    apply_classification(job, _cls(fit_score=80), NOW)
+    assert job.fit_score == 80
+    for text in ("Open to new grad candidates.", "A recent graduate may apply."):
+        job = _intern(text)
+        apply_classification(job, _cls(fit_score=80), NOW)
+        assert job.fit_score == 80
+    job = _intern("Students graduating in 2027 only.")
+    apply_classification(job, _cls(fit_score=80), NOW)
+    assert job.fit_score == 25
+
+
+def test_cap_non_intern_untouched() -> None:
+    job = _facts(title="Junior Engineer")
+    apply_classification(job, _cls(fit_score=80), NOW)
+    assert (job.fit_score, job.fit_reason) == (80, "ok")
+
+
+def test_cap_intern_outside_us_lowest_wins() -> None:
+    job = _intern(location="Taiwan")
+    apply_classification(job, _cls(fit_score=80), NOW)
+    assert job.fit_score == 10
+    assert "Capped at 10" in job.fit_reason
 
 
 def test_cap_non_us_location() -> None:

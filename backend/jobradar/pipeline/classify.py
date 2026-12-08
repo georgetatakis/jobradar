@@ -62,6 +62,16 @@ _ENTRY_WORDS = re.compile(
 )
 
 
+# shortcut: a few phrases; "graduating in 2027" is left out on purpose (that is a student, not a
+# grad). Upgrade if eligible internships still get capped.
+_GRAD_ELIGIBLE = re.compile(
+    r"\b(?:recent|new) grad(?:uate)?s?\b"
+    r"|\bgraduated\b[^.]{0,60}\b(?:last|past) (?:year|12 months)\b"
+    r"|\bgraduated in (?:20\d\d|dec(?:ember)?|spring|summer)\b",
+    re.IGNORECASE,
+)
+
+
 def _seniority(title: str, description: str) -> Seniority:
     if _INTERN_TITLE.search(title):
         return Seniority.INTERN
@@ -95,11 +105,13 @@ def _salary_line(job: Job) -> str:
 
 def build_user_message(job: Job) -> str:
     # Job has no loaded company relationship, so company name is omitted.
+    # the model inferred seniority from salary, so hide salary when seniority is unknown
+    salary = "" if job.seniority == Seniority.UNKNOWN else f"Salary: {_salary_line(job)}\n"
     return (
         f"Location check: {_LOCATION_LABEL[_location_class(job)]}\n"
         f"Seniority: {job.seniority.value}\n"
         f"Workplace: {job.workplace_type.value}\n"
-        f"Salary: {_salary_line(job)}\n"
+        f"{salary}"
         f"Technologies named: {', '.join(job.tags or []) or 'none'}\n"
         f"Title: {job.title}\n"
         f"Location: {job.location or 'not stated'}\n\n"
@@ -128,6 +140,13 @@ def apply_classification(job: Job, c: Classification, now: datetime) -> None:
         job.fit_score = min(c.fit_score, 10)
         if job.fit_score < c.fit_score:
             job.fit_reason += " Capped at 10: located outside the US."
+    if (
+        job.seniority == Seniority.INTERN
+        and job.fit_score > 25
+        and not _GRAD_ELIGIBLE.search(job.description_text)
+    ):
+        job.fit_score = 25
+        job.fit_reason += " Capped at 25: internship."
     job.classification_status = ClassificationStatus.CLASSIFIED
     job.prompt_version = PROMPT_VERSION
     job.classified_at = now
