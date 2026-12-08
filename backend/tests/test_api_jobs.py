@@ -2,7 +2,7 @@ from datetime import datetime
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jobradar.db.models import (
@@ -28,6 +28,7 @@ async def add_job(
     seniority: Seniority = Seniority.ENTRY,
     job_status: JobStatus = JobStatus.NEW,
     title: str = "Backend Engineer",
+    description: str = "Python and SQL",
 ) -> int:
     cid = await CompanyRepository(s).upsert("Acme", "acme", AtsType.GREENHOUSE, "acme")
     await RawPostingRepository(s).upsert(Source.GREENHOUSE, key, {"k": key}, company_id=cid)
@@ -46,7 +47,7 @@ async def add_job(
         salary_min=50000,
         salary_max=70000,
         salary_currency="EUR",
-        description_text="Python and SQL",
+        description_text=description,
         url="https://example.com/j1",
         posted_at=datetime(2026, 1, 1, 12, 0),
         fit_score=fit_score if classified else None,
@@ -209,3 +210,58 @@ async def test_list_jobs_openapi(api_client: httpx.AsyncClient) -> None:
         "offset",
     }
     assert params["seniority"]["schema"]["type"] == "array"
+
+
+INJECTION_Q = [
+    ("zzzq'; DROP TABLE jobs; --", False),
+    ("nomatch' OR '1'='1", False),
+    ("nomatch' OR 'abc'='abc' -- ", False),
+    ("zzzq' UNION SELECT id FROM jobs -- ", False),
+    ("backend' OR '1'='1", True),
+    ("backend'; DELETE FROM jobs WHERE '1'='1", True),
+]
+INJECTION_WORKPLACE = [
+    [("workplace", "remote'; DROP TABLE jobs; --")],
+    [("workplace", "remote' OR '1'='1")],
+    [("workplace", "remote"), ("workplace", "hybrid') OR ('1'='1")],
+]
+
+
+async def _injection_setup(session: AsyncSession) -> tuple[int, int, int]:
+    backend = await add_job(
+        session, "inj1", title="Backend Engineer", description="Python services"
+    )
+    frontend = await add_job(
+        session, "inj2", title="Frontend Developer", description="React components"
+    )
+    await session.commit()  # InnoDB applies FULLTEXT changes at COMMIT
+    before = await session.scalar(text("SELECT COUNT(*) FROM jobs"))
+    assert before is not None
+    return backend, frontend, before
+
+
+async def _assert_intact(session: AsyncSession, ids: tuple[int, int], before: int) -> None:
+    assert await session.scalar(text("SELECT COUNT(*) FROM jobs")) == before
+    found = (await session.scalars(select(Job.id).where(Job.id.in_(ids)))).all()
+    assert sorted(found) == sorted(ids)
+
+
+@pytest.mark.parametrize(("q", "matches_backend"), INJECTION_Q)
+async def test_q_sql_injection_is_inert(
+    session: AsyncSession, api_client: httpx.AsyncClient, q: str, matches_backend: bool
+) -> None:
+    backend, frontend, before = await _injection_setup(session)
+    r = await api_client.get("/jobs", params={"q": q})
+    assert r.status_code == 200, r.text
+    assert [i["id"] for i in r.json()["items"]] == ([backend] if matches_backend else [])
+    await _assert_intact(session, (backend, frontend), before)
+
+
+@pytest.mark.parametrize("params", INJECTION_WORKPLACE)
+async def test_workplace_sql_injection_rejected(
+    session: AsyncSession, api_client: httpx.AsyncClient, params: list[tuple[str, str]]
+) -> None:
+    backend, frontend, before = await _injection_setup(session)
+    r = await api_client.get("/jobs", params=params)
+    assert r.status_code == 422, r.text
+    await _assert_intact(session, (backend, frontend), before)

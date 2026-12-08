@@ -155,12 +155,6 @@ async def test_q_matches_title_and_description(session: AsyncSession) -> None:
     assert sorted(got) == ["kubernetes", "plain"]
 
 
-async def test_q_sql_injection_is_inert(session: AsyncSession) -> None:
-    await add_job(session, "a", 50)
-    await session.commit()
-    assert await titles(session, filters=JobFilters(q="x' OR 1=1 --")) == []
-
-
 async def test_offset(session: AsyncSession) -> None:
     await add_job(session, "a", 50)
     await add_job(session, "b", 60)
