@@ -46,6 +46,7 @@ class RunSummary(BaseModel):
     fetched: int
     inserted: int
     filtered: int
+    classified: int
     errors: int
     error_message: str | None
 
@@ -57,10 +58,12 @@ async def run_source(
     client: httpx.AsyncClient,
     companies: list[CompanyConfig],
     profiles: list[SearchProfileConfig],
+    llm: httpx.AsyncClient,
+    model: str,
 ) -> RunSummary:
     matching = [c for c in companies if c.ats_type.value == source.value]
     collector = COLLECTORS[source](client)
-    fetched = inserted = errors = failed_companies = filtered = 0
+    fetched = inserted = errors = failed_companies = filtered = classified = 0
     error_message: str | None = None
     active = [c for c in matching if c.active]
 
@@ -98,6 +101,13 @@ async def run_source(
             counts = await process_pending(session, source, profiles)
             filtered = counts.filtered
             errors += counts.errors
+            classify = await classify_pending(session, llm, model)
+            classified = classify.classified
+            errors += classify.unclassified
+            if classify.stopped:
+                errors += 1
+                msg = "ollama unavailable; jobs left pending"
+                error_message = f"{error_message}; {msg}" if error_message else msg
         except Exception as exc:  # the one place a run must record its own failure, then re-raise
             logger.exception("run %d for %s crashed", run_id, source)
             await session.rollback()
@@ -107,6 +117,7 @@ async def run_source(
                 fetched=fetched,
                 inserted=inserted,
                 filtered=filtered,
+                classified=classified,
                 errors=errors,
                 error_message=f"{type(exc).__name__}: {exc}",
             )
@@ -125,6 +136,7 @@ async def run_source(
             fetched=fetched,
             inserted=inserted,
             filtered=filtered,
+            classified=classified,
             errors=errors,
             error_message=error_message,
         )
@@ -137,6 +149,7 @@ async def run_source(
         fetched=fetched,
         inserted=inserted,
         filtered=filtered,
+        classified=classified,
         errors=errors,
         error_message=error_message,
     )
@@ -152,20 +165,18 @@ async def run(
     profiles = load_search_profiles(profiles_path)
     sessionmaker = make_sessionmaker()
     try:
-        async with make_client() as client:
-            summaries = [
+        async with make_client() as client, make_ollama_client() as llm:
+            return [
                 await run_source(
                     s,
                     sessionmaker=sessionmaker,
                     client=client,
                     companies=companies,
                     profiles=profiles,
+                    llm=llm,
+                    model=ollama_model(),
                 )
                 for s in sources
             ]
-        async with sessionmaker() as session, make_ollama_client() as llm:
-            counts = await classify_pending(session, llm, ollama_model())
-        logger.info("classify: %s", counts)
-        return summaries
     finally:
         await sessionmaker.kw["bind"].dispose()

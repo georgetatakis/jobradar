@@ -23,6 +23,8 @@ FIXTURE: dict[str, Any] = json.loads(
 )
 
 PROFILES = load_search_profiles(DEFAULT_PROFILES_PATH)
+# all fixture postings are filtered before classification, so this never gets called
+LLM = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
 
 
 def cfg(slug: str, active: bool = True) -> CompanyConfig:
@@ -56,6 +58,8 @@ async def test_partial_run_then_idempotent_rerun(session: AsyncSession) -> None:
             client=client,
             companies=companies,
             profiles=PROFILES,
+            llm=LLM,
+            model="m",
         )
         second = await run_source(
             Source.GREENHOUSE,
@@ -63,6 +67,8 @@ async def test_partial_run_then_idempotent_rerun(session: AsyncSession) -> None:
             client=client,
             companies=companies,
             profiles=PROFILES,
+            llm=LLM,
+            model="m",
         )
     await maker.kw["bind"].dispose()
 
@@ -94,6 +100,8 @@ async def test_all_companies_failing_is_failed(session: AsyncSession) -> None:
             client=client,
             companies=[cfg("alpha"), cfg("beta")],
             profiles=PROFILES,
+            llm=LLM,
+            model="m",
         )
     await maker.kw["bind"].dispose()
     assert summary.status == RunStatus.FAILED
@@ -109,6 +117,8 @@ async def test_inactive_company_synced_not_fetched(session: AsyncSession) -> Non
             client=client,
             companies=[cfg("alpha"), cfg("gamma", active=False)],
             profiles=PROFILES,
+            llm=LLM,
+            model="m",
         )
     await maker.kw["bind"].dispose()
     assert summary.status == RunStatus.SUCCESS
@@ -126,6 +136,8 @@ async def test_crash_marks_run_failed_and_keeps_earlier_companies(session: Async
                 client=client,
                 companies=[cfg("alpha"), cfg("beta")],
                 profiles=PROFILES,
+                llm=LLM,
+                model="m",
             )
     await maker.kw["bind"].dispose()
     assert await count(session, "SELECT COUNT(*) FROM raw_postings") == 3
@@ -206,9 +218,10 @@ async def test_run_classifies_new_job(
         monkeypatch, httpx.Response(200, json={"message": {"content": json.dumps(reply)}})
     )
     summaries = await _run_one_job(tmp_path)
-    assert [(s.status, s.inserted) for s in summaries] == [(RunStatus.SUCCESS, 1)]
+    assert [(s.status, s.inserted, s.classified) for s in summaries] == [(RunStatus.SUCCESS, 1, 1)]
     row = (await session.execute(text("SELECT classification_status, fit_score FROM jobs"))).one()
     assert (row.classification_status, row.fit_score) == ("classified", 77)
+    assert await count(session, "SELECT classified FROM pipeline_runs") == 1
 
 
 async def test_run_survives_ollama_down(
@@ -216,6 +229,21 @@ async def test_run_survives_ollama_down(
 ) -> None:
     _patch_run_clients(monkeypatch, httpx.ConnectError("down"))
     summaries = await _run_one_job(tmp_path)
-    assert [s.status for s in summaries] == [RunStatus.SUCCESS]
+    assert [(s.status, s.errors, s.classified) for s in summaries] == [(RunStatus.PARTIAL, 1, 0)]
+    assert summaries[0].error_message is not None and "ollama" in summaries[0].error_message
     row = (await session.execute(text("SELECT classification_status, fit_score FROM jobs"))).one()
     assert (row.classification_status, row.fit_score) == ("pending", None)
+
+
+async def test_run_counts_unclassified_as_errors(
+    session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _patch_run_clients(monkeypatch, httpx.Response(200, json={"message": {"content": "not json"}}))
+    summaries = await _run_one_job(tmp_path)
+    assert [(s.status, s.errors, s.classified) for s in summaries] == [(RunStatus.PARTIAL, 1, 0)]
+    assert (
+        await count(
+            session, "SELECT COUNT(*) FROM jobs WHERE classification_status = 'unclassified'"
+        )
+        == 1
+    )
