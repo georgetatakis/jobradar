@@ -8,6 +8,7 @@ from jobradar.pipeline.classify import (
     SYSTEM_PROMPT,
     apply_classification,
     build_user_message,
+    compute_facts,
     load_prompt,
     mark_unclassified,
 )
@@ -16,13 +17,7 @@ NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def _cls(**kw: object) -> Classification:
-    base: dict[str, object] = {
-        "seniority": "entry",
-        "workplace_type": "remote",
-        "tags": ["Python"],
-        "fit_score": 70,
-        "fit_reason": "ok",
-    }
+    base: dict[str, object] = {"fit_score": 70, "fit_reason": "ok"}
     return Classification.model_validate(base | kw)
 
 
@@ -37,36 +32,86 @@ def _job(
     )
 
 
-def test_salary_hour() -> None:
-    job = _job()
-    apply_classification(
-        job, _cls(salary_min=20, salary_max=30, salary_period="hour", salary_currency="USD"), NOW
+def _facts(**kw: object) -> Job:
+    job = _job(**kw)  # type: ignore[arg-type]
+    compute_facts(job)
+    return job
+
+
+def test_seniority_intern_beats_years() -> None:
+    job = _facts(title="Software Engineer Intern", description="5+ years of experience")
+    assert job.seniority == Seniority.INTERN
+
+
+def test_seniority_years_beat_senior_title() -> None:
+    assert (
+        _facts(title="Senior Engineer", description="3+ years of experience").seniority
+        == Seniority.MID
     )
-    assert (job.salary_min, job.salary_max, job.salary_currency) == (41600, 62400, "USD")
+    assert _facts(description="2+ years of experience").seniority == Seniority.ENTRY
+    assert _facts(description="8+ years of experience").seniority == Seniority.SENIOR
 
 
-def test_salary_month() -> None:
-    job = _job()
-    apply_classification(job, _cls(salary_min=3000, salary_max=4000, salary_period="month"), NOW)
-    assert (job.salary_min, job.salary_max) == (36000, 48000)
+def test_seniority_senior_title_without_years() -> None:
+    assert _facts(title="Senior Software Engineer").seniority == Seniority.SENIOR
 
 
-def test_salary_year_and_none() -> None:
-    job = _job()
-    apply_classification(job, _cls(salary_min=70000, salary_max=90000, salary_period="year"), NOW)
-    assert (job.salary_min, job.salary_max) == (70000, 90000)
-    apply_classification(job, _cls(salary_min=70000, salary_max=90000), NOW)
-    assert job.salary_min == 70000
-    apply_classification(job, _cls(), NOW)
-    assert job.salary_min is None
+def test_seniority_entry_words() -> None:
+    assert _facts(title="Junior Backend Developer").seniority == Seniority.ENTRY
+    assert _facts(description="This is an entry-level role.").seniority == Seniority.ENTRY
+    assert _facts(description="We hire new grads.").seniority == Seniority.ENTRY
+    assert _facts(description="Open to new graduates.").seniority == Seniority.ENTRY
 
 
-def test_salary_regex_wins_over_model() -> None:
-    job = _job(description="Pay is $100,000 - $120,000 per year")
-    apply_classification(
-        job, _cls(salary_min=1, salary_max=2, salary_period="year", salary_currency="EUR"), NOW
+def test_seniority_unknown() -> None:
+    assert _facts().seniority == Seniority.UNKNOWN
+
+
+def test_workplace_filled_only_when_unknown() -> None:
+    assert _facts(description="This is a fully remote position.").workplace_type == (
+        WorkplaceType.REMOTE
     )
+    job = _facts(workplace=WorkplaceType.HYBRID, description="This is a fully remote position.")
+    assert job.workplace_type == WorkplaceType.HYBRID
+
+
+def test_salary_from_text() -> None:
+    job = _facts(description="Pay is $100,000 - $120,000 per year")
     assert (job.salary_min, job.salary_max, job.salary_currency) == (100000, 120000, "USD")
+    job = _facts()
+    assert (job.salary_min, job.salary_max, job.salary_currency) == (None, None, None)
+
+
+def test_tags_from_vocabulary() -> None:
+    job = _facts(title="Backend Engineer", description="We use Python, Postgres and Kafka.")
+    assert job.tags == ["python", "postgresql", "kafka"]
+    assert _facts(description="We go above and beyond.").tags == []
+
+
+def test_user_message_header() -> None:
+    job = _facts(
+        title="Junior Engineer",
+        location="New York, NY",
+        description="Remote. Salary $100,000 - $120,000 per year. We use Python.",
+    )
+    msg = build_user_message(job)
+    lines = msg.split("\n")
+    assert lines[:6] == [
+        "Location check: US",
+        "Seniority: entry",
+        "Workplace: remote",
+        "Salary: $100,000–$120,000/year",
+        "Technologies named: python",
+        "Title: Junior Engineer",
+    ]
+
+
+def test_user_message_not_stated_and_none() -> None:
+    msg = build_user_message(_facts(location="Taiwan"))
+    assert msg.startswith("Location check: outside the US\n")
+    assert "Salary: not stated\n" in msg
+    assert "Technologies named: none\n" in msg
+    assert build_user_message(_facts()).startswith("Location check: unclear\n")
 
 
 def test_cap_non_us_location() -> None:
@@ -92,32 +137,12 @@ def test_no_cap_us_or_missing_location() -> None:
     assert job.fit_score == 80
 
 
-def test_workplace_known_wins() -> None:
-    job = _job(WorkplaceType.HYBRID)
-    apply_classification(job, _cls(workplace_type="remote"), NOW)
-    assert job.workplace_type == WorkplaceType.HYBRID
-
-
-def test_workplace_filled_when_unknown() -> None:
-    job = _job()
-    apply_classification(job, _cls(workplace_type="remote"), NOW)
-    assert job.workplace_type == WorkplaceType.REMOTE
-
-
-def test_tags_trimmed_and_deduped() -> None:
-    job = _job()
-    names = [f"t{i}" for i in range(15)]
-    job = _job(description="Python SQL " + " ".join(names))
-    tags = ["Python", "python", "SQL"] + names
-    apply_classification(job, _cls(tags=tags), NOW)
-    assert job.tags[:2] == ["python", "sql"]
-    assert len(job.tags) == 10
-
-
-def test_applied_fields() -> None:
-    job = _job()
+def test_apply_sets_only_fit_fields() -> None:
+    job = _facts(title="Junior Engineer", description="Python. $90,000 - $100,000 per year")
+    before = (job.seniority, job.workplace_type, job.tags, job.salary_min, job.salary_max)
     apply_classification(job, _cls(), NOW)
-    assert job.seniority == Seniority.ENTRY
+    assert (job.fit_score, job.fit_reason) == (70, "ok")
+    assert (job.seniority, job.workplace_type, job.tags, job.salary_min, job.salary_max) == before
     assert job.classification_status == ClassificationStatus.CLASSIFIED
     assert job.prompt_version == PROMPT_VERSION
     assert job.classified_at == NOW
@@ -131,7 +156,7 @@ def test_mark_unclassified() -> None:
 
 
 def test_prompt_version_and_prompt() -> None:
-    assert PROMPT_VERSION.startswith("classify_v4-")
+    assert PROMPT_VERSION.startswith("classify_v5-")
     assert len(PROMPT_VERSION) <= 32
     assert _PROFILE in SYSTEM_PROMPT
     assert "{profile}" not in SYSTEM_PROMPT
@@ -141,46 +166,3 @@ def test_load_prompt_by_name() -> None:
     system, version = load_prompt("classify_v2")
     assert version.startswith("classify_v2-")
     assert "{profile}" not in system
-
-
-def test_user_message_location_check() -> None:
-    assert build_user_message(_job(location="New York, NY")).startswith("Location check: US\n")
-    assert build_user_message(_job(location="Taiwan")).startswith(
-        "Location check: outside the US\n"
-    )
-    assert build_user_message(_job()).startswith("Location check: unclear\n")
-
-
-def _tags(description: str, tags: list[str]) -> list[str]:
-    job = _job(description=description)
-    apply_classification(job, _cls(tags=tags), NOW)
-    return job.tags
-
-
-def test_tags_must_appear_in_text() -> None:
-    assert _tags("We use Go and Kafka.", ["python", "sql"]) == []
-    assert _tags("We use Go and Kafka.", ["go", "kafka", "python"]) == ["go", "kafka"]
-    assert _tags("We use Postgres.", ["postgresql"]) == ["postgresql"]
-    assert _tags("We use Go.", ["golang"]) == ["go"]
-    assert _tags("We use Postgres.", ["postgres", "postgresql"]) == ["postgresql"]
-    assert _tags("We go above and beyond.", ["go"]) == []
-    assert _tags("We use JavaScript.", ["java"]) == []
-    assert _tags("We use C++.", ["c++"]) == ["c++"]
-
-
-def _sen(model: str, description: str = "d", title: str = "t") -> Seniority:
-    job = _job(description=description, title=title)
-    apply_classification(job, _cls(seniority=model), NOW)
-    return job.seniority
-
-
-def test_seniority_rules() -> None:
-    assert _sen("senior", "3+ years of experience") == Seniority.MID
-    assert _sen("senior") == Seniority.UNKNOWN
-    assert _sen("senior", title="Senior Software Engineer") == Seniority.SENIOR
-    assert _sen("senior", "3+ years of experience", title="Senior Software Engineer") == (
-        Seniority.MID
-    )
-    assert _sen("entry", "8+ years of experience") == Seniority.SENIOR
-    assert _sen("mid", "2+ years of experience") == Seniority.ENTRY
-    assert _sen("intern", "3+ years of experience") == Seniority.INTERN

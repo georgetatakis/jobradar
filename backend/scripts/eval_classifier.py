@@ -31,7 +31,12 @@ from jobradar.llm.client import (
     make_ollama_client,
     ollama_model,
 )
-from jobradar.pipeline.classify import apply_classification, classify_job, load_prompt
+from jobradar.pipeline.classify import (
+    apply_classification,
+    classify_job,
+    compute_facts,
+    load_prompt,
+)
 from jobradar.pipeline.normalize import normalize
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
@@ -77,6 +82,7 @@ async def _run(prompt_name: str) -> int:
                     "title": n.title,
                     "location": n.location,
                 }
+                compute_facts(job)
                 try:
                     c = await classify_job(client, model, job, system=system)
                 except LLMOutputError as exc:

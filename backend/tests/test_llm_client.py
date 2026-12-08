@@ -7,9 +7,6 @@ from jobradar.llm.client import LLMOutputError, OllamaUnavailableError, chat_jso
 from jobradar.llm.schemas import Classification
 
 VALID = {
-    "seniority": "entry",
-    "workplace_type": "remote",
-    "tags": ["python"],
     "fit_score": 80,
     "fit_reason": "Entry-level Python role.",
 }
@@ -48,7 +45,7 @@ async def test_valid_first_try() -> None:
 async def test_retry_after_invalid_json() -> None:
     calls: list[httpx.Request] = []
     result = await _run(_client([_ok("not json"), _ok(json.dumps(VALID))], calls))
-    assert result.seniority == "entry"
+    assert result.fit_reason == "Entry-level Python role."
     assert len(calls) == 2
 
 
