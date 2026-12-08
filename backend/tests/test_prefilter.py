@@ -54,6 +54,15 @@ def posting(
             "experience: 7+ years",
         ),
         ({"description": "founded 10 years ago"}, None),
+        (
+            {"description": "6+ years of hands-on programming experience"},
+            "experience: 6+ years",
+        ),
+        (
+            {"description": "7 years of professional software engineering experience"},
+            "experience: 7+ years",
+        ),
+        ({"description": "6 years. Experience with Python is a plus"}, None),
     ],
 )
 def test_default_profile(kwargs: dict[str, object], expected: str | None) -> None:

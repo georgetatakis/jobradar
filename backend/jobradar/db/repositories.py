@@ -1,8 +1,10 @@
 import hashlib
 import json
+from datetime import datetime
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, func, insert, update
+from pydantic import BaseModel, field_validator
+from sqlalchemy import CursorResult, func, insert, text, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -159,3 +161,52 @@ class PipelineRunRepository:
                 error_message=error_message,
             )
         )
+
+
+class RankedJob(BaseModel):
+    id: int
+    company: str
+    title: str
+    location: str | None
+    fit_score: int | None
+    salary_min: int | None
+    salary_max: int | None
+    tags: list[str] | None
+    posted_at: datetime | None
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def _parse_tags(cls, v: Any) -> Any:
+        # raw text() rows return JSON columns as strings (and a stored JSON null as 'null')
+        return json.loads(v) if isinstance(v, str) else v
+
+
+# Answers: which classified jobs should I look at first? Fit band (80+, 60-79, 40-59, <40) beats
+# python/sql tag matches (0-2), which beat the exact fit_score, then newest, then id for a stable
+# order. The band/JSON sort keys are computed, so no column index can serve the ORDER BY; only
+# the classification_status filter uses ix_jobs_classification_status.
+_RANKED_SQL = text("""
+    SELECT j.id, c.name AS company, j.title, j.location, j.fit_score,
+           j.salary_min, j.salary_max, j.tags, j.posted_at
+    FROM jobs j
+    JOIN companies c ON c.id = j.company_id
+    WHERE j.classification_status = 'classified'
+    ORDER BY
+        CASE WHEN j.fit_score >= 80 THEN 3 WHEN j.fit_score >= 60 THEN 2
+             WHEN j.fit_score >= 40 THEN 1 ELSE 0 END DESC,
+        COALESCE(JSON_CONTAINS(j.tags, '"python"'), 0)
+            + COALESCE(JSON_CONTAINS(j.tags, '"sql"'), 0) DESC,
+        j.fit_score DESC,
+        j.posted_at DESC,
+        j.id
+    LIMIT :limit
+""")
+
+
+class JobRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def ranked(self, limit: int) -> list[RankedJob]:
+        rows = await self._session.execute(_RANKED_SQL, {"limit": limit})
+        return [RankedJob.model_validate(r._mapping) for r in rows]

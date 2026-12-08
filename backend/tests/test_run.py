@@ -16,7 +16,7 @@ from jobradar.config import (
 from jobradar.db.models import AtsType, RunStatus, Source
 from jobradar.db.session import make_sessionmaker
 from jobradar.pipeline.normalize import normalize_company_name
-from jobradar.pipeline.run import run_source
+from jobradar.pipeline.run import RunSummary, run, run_source
 
 FIXTURE: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures" / "greenhouse_jobs.json").read_text(encoding="utf-8")
@@ -156,3 +156,66 @@ def test_load_companies(tmp_path: Path) -> None:
         load_companies(bad)
     with pytest.raises(ValueError, match="missing.yaml"):
         load_companies(tmp_path / "missing.yaml")
+
+
+ONE_JOB = {
+    "jobs": [
+        {
+            "id": 1,
+            "title": "Backend Engineer",
+            "absolute_url": "https://example.com/jobs/1",
+            "updated_at": "2026-12-01T00:00:00Z",
+            "first_published": "2026-12-01T00:00:00Z",
+            "location": {"name": "New York, NY"},
+            "content": "&lt;p&gt;Build Python APIs. 1+ years of experience.&lt;/p&gt;",
+        }
+    ]
+}
+
+
+def _patch_run_clients(monkeypatch: pytest.MonkeyPatch, ollama: httpx.Response | Exception) -> None:
+    def greenhouse(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=ONE_JOB)
+
+    def chat(request: httpx.Request) -> httpx.Response:
+        if isinstance(ollama, Exception):
+            raise ollama
+        return ollama
+
+    monkeypatch.setattr(
+        "jobradar.pipeline.run.make_client",
+        lambda: httpx.AsyncClient(transport=httpx.MockTransport(greenhouse)),
+    )
+    monkeypatch.setattr(
+        "jobradar.pipeline.run.make_ollama_client",
+        lambda: httpx.AsyncClient(base_url="http://ollama", transport=httpx.MockTransport(chat)),
+    )
+
+
+async def _run_one_job(tmp_path: Path) -> list[RunSummary]:
+    companies = tmp_path / "companies.yaml"
+    companies.write_text("companies:\n  - {name: Alpha, ats_type: greenhouse, ats_slug: alpha}\n")
+    return await run("greenhouse", companies)
+
+
+async def test_run_classifies_new_job(
+    session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reply = {"fit_score": 77, "fit_reason": "Python backend."}
+    _patch_run_clients(
+        monkeypatch, httpx.Response(200, json={"message": {"content": json.dumps(reply)}})
+    )
+    summaries = await _run_one_job(tmp_path)
+    assert [(s.status, s.inserted) for s in summaries] == [(RunStatus.SUCCESS, 1)]
+    row = (await session.execute(text("SELECT classification_status, fit_score FROM jobs"))).one()
+    assert (row.classification_status, row.fit_score) == ("classified", 77)
+
+
+async def test_run_survives_ollama_down(
+    session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _patch_run_clients(monkeypatch, httpx.ConnectError("down"))
+    summaries = await _run_one_job(tmp_path)
+    assert [s.status for s in summaries] == [RunStatus.SUCCESS]
+    row = (await session.execute(text("SELECT classification_status, fit_score FROM jobs"))).one()
+    assert (row.classification_status, row.fit_score) == ("pending", None)
