@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from jobradar.api import pipeline
+from jobradar.api import jobs, pipeline
 from jobradar.db.session import make_sessionmaker
 
 
@@ -20,6 +20,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="JobRadar", lifespan=lifespan)
 app.include_router(pipeline.router)
+app.include_router(jobs.router)
 
 
 class HealthResponse(BaseModel):

@@ -11,12 +11,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from jobradar.config import SearchProfileConfig
 from jobradar.db.models import (
     AtsType,
+    ClassificationStatus,
     Company,
+    Job,
+    JobStatus,
     PipelineRun,
     RawPosting,
     RunStatus,
     SearchProfile,
+    Seniority,
     Source,
+    WorkplaceType,
 )
 from jobradar.db.session import UtcDatetime, utcnow
 
@@ -35,6 +40,26 @@ class PipelineRunOut(BaseModel):
     classified: int
     errors: int
     error_message: str | None
+
+
+class JobDetail(BaseModel):
+    id: int
+    company: str
+    title: str
+    location: str | None
+    workplace_type: WorkplaceType
+    seniority: Seniority
+    salary_min: int | None
+    salary_max: int | None
+    salary_currency: str | None
+    description_text: str
+    url: str
+    posted_at: UtcDatetime | None
+    fit_score: int | None
+    fit_reason: str | None
+    tags: list[str] | None
+    status: JobStatus
+    classification_status: ClassificationStatus
 
 
 class RawPostingRepository:
@@ -234,3 +259,39 @@ class JobRepository:
     async def ranked(self, limit: int) -> list[RankedJob]:
         rows = await self._session.execute(_RANKED_SQL, {"limit": limit})
         return [RankedJob.model_validate(r._mapping) for r in rows]
+
+    async def get(self, job_id: int) -> JobDetail | None:
+        row = (
+            await self._session.execute(
+                select(
+                    Job.id,
+                    Company.name.label("company"),
+                    Job.title,
+                    Job.location,
+                    Job.workplace_type,
+                    Job.seniority,
+                    Job.salary_min,
+                    Job.salary_max,
+                    Job.salary_currency,
+                    Job.description_text,
+                    Job.url,
+                    Job.posted_at,
+                    Job.fit_score,
+                    Job.fit_reason,
+                    Job.tags,
+                    Job.status,
+                    Job.classification_status,
+                )
+                .join(Company, Company.id == Job.company_id)
+                .where(Job.id == job_id)
+            )
+        ).first()
+        return JobDetail.model_validate(row._mapping) if row else None
+
+    async def set_status(self, job_id: int, status: JobStatus) -> bool:
+        job = await self._session.get(Job, job_id)
+        if job is None:
+            return False
+        job.status = status
+        await self._session.flush()
+        return True

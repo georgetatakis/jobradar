@@ -1,0 +1,26 @@
+from fastapi import APIRouter, HTTPException
+
+from jobradar.api.deps import SessionDep
+from jobradar.api.schemas import JobStatusUpdate
+from jobradar.db.repositories import JobDetail, JobRepository
+
+router = APIRouter(tags=["jobs"])
+
+
+@router.get("/jobs/{job_id}", responses={404: {"description": "Job not found"}})
+async def get_job(job_id: int, session: SessionDep) -> JobDetail:
+    job = await JobRepository(session).get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="job not found")
+    return job
+
+
+@router.patch("/jobs/{job_id}", responses={404: {"description": "Job not found"}})
+async def update_job_status(job_id: int, body: JobStatusUpdate, session: SessionDep) -> JobDetail:
+    repo = JobRepository(session)
+    if not await repo.set_status(job_id, body.status):
+        raise HTTPException(status_code=404, detail="job not found")
+    await session.commit()
+    job = await repo.get(job_id)
+    assert job is not None
+    return job
