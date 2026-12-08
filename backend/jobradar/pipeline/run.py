@@ -25,6 +25,8 @@ from jobradar.db.repositories import (
     SearchProfileRepository,
 )
 from jobradar.db.session import make_sessionmaker
+from jobradar.llm.client import make_ollama_client, ollama_model
+from jobradar.pipeline.classify import classify_pending
 from jobradar.pipeline.normalize import normalize_company_name
 from jobradar.pipeline.process import process_pending
 
@@ -151,7 +153,7 @@ async def run(
     sessionmaker = make_sessionmaker()
     try:
         async with make_client() as client:
-            return [
+            summaries = [
                 await run_source(
                     s,
                     sessionmaker=sessionmaker,
@@ -161,5 +163,9 @@ async def run(
                 )
                 for s in sources
             ]
+        async with sessionmaker() as session, make_ollama_client() as llm:
+            counts = await classify_pending(session, llm, ollama_model())
+        logger.info("classify: %s", counts)
+        return summaries
     finally:
         await sessionmaker.kw["bind"].dispose()

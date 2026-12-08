@@ -33,6 +33,15 @@ _OTHER_PLACES = [
     "bengaluru", "sydney", "tokyo", "tel aviv", "manchester", "madrid", "barcelona", "lisbon",
     "warsaw", "sao paulo", "mexico city", "montreal", "munich", "zurich", "stockholm",
     "hyderabad", "pune", "europe", "emea", "apac", "latam",
+    "taiwan", "taipei", "bucharest", "estonia", "tallinn", "united arab emirates", "uae",
+    "dubai", "abu dhabi", "saudi arabia", "riyadh", "middle east", "qatar", "doha", "hong kong",
+    "vietnam", "thailand", "bangkok", "indonesia", "jakarta", "malaysia", "kuala lumpur",
+    "pakistan", "bangladesh", "sri lanka", "south africa", "cape town", "johannesburg",
+    "nigeria", "lagos", "kenya", "nairobi", "egypt", "turkey", "turkiye", "istanbul", "greece",
+    "belgium", "brussels", "luxembourg", "ukraine", "kyiv", "hungary", "budapest", "latvia",
+    "lithuania", "serbia", "belgrade", "bulgaria", "sofia", "croatia", "slovakia", "slovenia",
+    "uruguay", "costa rica", "prague", "krakow", "copenhagen", "oslo", "helsinki",
+    "edinburgh",
 ]  # fmt: skip
 
 

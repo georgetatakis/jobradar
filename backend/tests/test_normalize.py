@@ -145,6 +145,18 @@ def test_missing_field(source: Source, item: dict[str, Any], key: str) -> None:
         (["Remote - UK"], None, "other"),
         (["Remote - EU"], None, "other"),
         (["Berlin", "Denver"], None, "us"),
+        (["Taiwan", "Taiwan Locations"], None, "other"),
+        (["Taiwan", "TW-Taipei City"], None, "other"),
+        (["Taipei,Taiwan", "Taiwan Locations"], None, "other"),
+        (["Bucharest", "RO-Bucharest"], None, "other"),
+        (["Remote - Estonia"], None, "other"),
+        (["Middle East", "Dubai", "United Arab Emirates", "Saudi Arabia", "Riyadh"], None, "other"),
+        (["Hong Kong"], None, "other"),
+        (["Istanbul"], None, "other"),
+        (["Cape Town, South Africa"], None, "other"),
+        (["Remote, Global"], None, "unclear"),
+        (["Remote, AMER"], None, "unclear"),
+        (["Dubai", "New York, NY"], None, "us"),
     ],
 )
 def test_classify_location(locations: list[str], country: str | None, expected: str) -> None:
