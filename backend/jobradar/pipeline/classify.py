@@ -7,12 +7,12 @@ import httpx
 from jobradar.db.models import ClassificationStatus, Job, WorkplaceType
 from jobradar.llm.client import chat_json
 from jobradar.llm.schemas import Classification
-from jobradar.pipeline.location import classify_location
+from jobradar.pipeline.location import LocationClass, classify_location
 from jobradar.pipeline.salary import annualize, parse_salary
 
 _ROOT = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = _ROOT / "jobradar" / "llm" / "prompts"
-PROMPT_NAME = "classify_v3"
+PROMPT_NAME = "classify_v4"
 PROFILE_PATH = _ROOT.parent / "config" / "target_profile.md"
 
 _PROFILE = PROFILE_PATH.read_text(encoding="utf-8")
@@ -32,9 +32,21 @@ SYSTEM_PROMPT, PROMPT_VERSION = load_prompt(PROMPT_NAME)
 _MAX_DESCRIPTION_CHARS = 12_000
 
 
+_LOCATION_LABEL: dict[LocationClass, str] = {
+    "us": "US",
+    "other": "outside the US",
+    "unclear": "unclear",
+}
+
+
+def _location_class(job: Job) -> LocationClass:
+    return classify_location([job.location] if job.location else [], None)
+
+
 def build_user_message(job: Job) -> str:
     # Job has no loaded company relationship, so company name is omitted.
     return (
+        f"Location check: {_LOCATION_LABEL[_location_class(job)]}\n"
         f"Title: {job.title}\n"
         f"Location: {job.location or 'not stated'}\n\n"
         f"{job.description_text[:_MAX_DESCRIPTION_CHARS]}"
@@ -59,7 +71,7 @@ def apply_classification(job: Job, c: Classification, now: datetime) -> None:
     job.fit_reason = c.fit_reason
     # shortcut: Job stores only the joined location string, not the source country, so a
     # country-only signal is missed; upgrade if a non-US job slips past.
-    if classify_location([job.location] if job.location else [], None) == "other":
+    if _location_class(job) == "other":
         job.fit_score = min(c.fit_score, 10)
         if job.fit_score < c.fit_score:
             job.fit_reason += " Capped at 10: located outside the US."

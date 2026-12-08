@@ -7,6 +7,7 @@ from jobradar.pipeline.classify import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
     apply_classification,
+    build_user_message,
     load_prompt,
     mark_unclassified,
 )
@@ -125,7 +126,7 @@ def test_mark_unclassified() -> None:
 
 
 def test_prompt_version_and_prompt() -> None:
-    assert PROMPT_VERSION.startswith("classify_v3-")
+    assert PROMPT_VERSION.startswith("classify_v4-")
     assert len(PROMPT_VERSION) <= 32
     assert _PROFILE in SYSTEM_PROMPT
     assert "{profile}" not in SYSTEM_PROMPT
@@ -135,3 +136,11 @@ def test_load_prompt_by_name() -> None:
     system, version = load_prompt("classify_v2")
     assert version.startswith("classify_v2-")
     assert "{profile}" not in system
+
+
+def test_user_message_location_check() -> None:
+    assert build_user_message(_job(location="New York, NY")).startswith("Location check: US\n")
+    assert build_user_message(_job(location="Taiwan")).startswith(
+        "Location check: outside the US\n"
+    )
+    assert build_user_message(_job()).startswith("Location check: unclear\n")
