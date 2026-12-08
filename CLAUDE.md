@@ -86,7 +86,8 @@ A change that crosses areas (e.g. new column shown in the UI) goes database → 
 
 ### Database
 - Every schema change is an Alembic migration. Never edit a migration that's been applied.
-- Every foreign key and every column used in a WHERE/ORDER BY gets an index.
+- Every foreign key gets an index. Index columns used in WHERE/ORDER BY when the query can
+  actually use the index; prefer composites matching real queries.
 - Use the ORM for CRUD. Write raw SQL (via `text()`) for reporting queries so the project shows real SQL.
 - Upserts on `raw_postings` use `(source, source_job_id)`; re-running a collector must be idempotent.
 
