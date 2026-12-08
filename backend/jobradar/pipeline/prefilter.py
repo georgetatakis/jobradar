@@ -8,8 +8,8 @@ _MTS = re.compile(r"member of technical staff", re.IGNORECASE)
 _NUM = r"(\d{1,2})"
 _YEARS_RE = re.compile(
     rf"\b{_NUM}\s*\+?(?:\s*(?:-|–|to)\s*{_NUM}\s*\+?)?\s*(?:years?|yrs?)\b"
-    r"(?=.{0,60}experience)",
-    re.IGNORECASE | re.DOTALL,
+    r"(?=(?:\s+[^\s.]+){0,5}\s+experience\b)",  # up to 5 words, same sentence
+    re.IGNORECASE,
 )
 
 
