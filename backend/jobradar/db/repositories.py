@@ -1,10 +1,9 @@
 import hashlib
 import json
-from datetime import datetime
 from typing import Any, cast
 
-from pydantic import BaseModel, ConfigDict, field_validator
-from sqlalchemy import CursorResult, func, insert, select, text, update
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import CursorResult, bindparam, func, insert, select, text, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -212,16 +211,29 @@ class PipelineRunRepository:
         return [PipelineRunOut.model_validate(r) for r in rows]
 
 
+class JobFilters(BaseModel):
+    q: str | None = Field(None, min_length=1, max_length=200)
+    seniority: list[Seniority] = []
+    workplace: list[WorkplaceType] = []
+    status: JobStatus | None = None
+    min_fit: int | None = Field(None, ge=0, le=100)
+    min_salary: int | None = Field(None, ge=0)
+
+
 class RankedJob(BaseModel):
     id: int
     company: str
     title: str
     location: str | None
+    seniority: Seniority
+    workplace_type: WorkplaceType
+    status: JobStatus
     fit_score: int | None
     salary_min: int | None
     salary_max: int | None
+    salary_currency: str | None
     tags: list[str] | None
-    posted_at: datetime | None
+    posted_at: UtcDatetime | None
 
     @field_validator("tags", mode="before")
     @classmethod
@@ -230,16 +242,19 @@ class RankedJob(BaseModel):
         return json.loads(v) if isinstance(v, str) else v
 
 
-# Answers: which classified jobs should I look at first? Fit band (80+, 60-79, 40-59, <40) beats
-# python/sql tag matches (0-2), which beat the exact fit_score, then newest, then id for a stable
-# order. The band/JSON sort keys are computed, so no column index can serve the ORDER BY; only
-# the classification_status filter uses ix_jobs_classification_status.
-_RANKED_SQL = text("""
-    SELECT j.id, c.name AS company, j.title, j.location, j.fit_score,
-           j.salary_min, j.salary_max, j.tags, j.posted_at
+# Answers: which classified jobs should I look at first? Optional filters (full-text q, seniority,
+# workplace, status, min fit, min salary) are ANDed into the WHERE; user values are always bound
+# parameters. Fit band (80+, 60-79, 40-59, <40) beats python/sql tag matches (0-2), which beat the
+# exact fit_score, then newest, then id for a stable order. The band/JSON sort keys are computed,
+# so no column index can serve the ORDER BY. The WHERE can use ix_jobs_classification_status, and
+# q uses the ft_jobs_text FULLTEXT index; the other filters are applied to the remaining rows.
+_RANKED_SQL = """
+    SELECT j.id, c.name AS company, j.title, j.location, j.seniority, j.workplace_type,
+           j.status, j.fit_score, j.salary_min, j.salary_max, j.salary_currency, j.tags,
+           j.posted_at
     FROM jobs j
     JOIN companies c ON c.id = j.company_id
-    WHERE j.classification_status = 'classified'
+    WHERE {where}
     ORDER BY
         CASE WHEN j.fit_score >= 80 THEN 3 WHEN j.fit_score >= 60 THEN 2
              WHEN j.fit_score >= 40 THEN 1 ELSE 0 END DESC,
@@ -248,16 +263,43 @@ _RANKED_SQL = text("""
         j.fit_score DESC,
         j.posted_at DESC,
         j.id
-    LIMIT :limit
-""")
+    LIMIT :limit OFFSET :offset
+"""
 
 
 class JobRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def ranked(self, limit: int) -> list[RankedJob]:
-        rows = await self._session.execute(_RANKED_SQL, {"limit": limit})
+    async def ranked(self, filters: JobFilters, limit: int, offset: int = 0) -> list[RankedJob]:
+        where = ["j.classification_status = 'classified'"]
+        params: dict[str, Any] = {"limit": limit, "offset": offset}
+        if filters.q is not None:
+            where.append("MATCH(j.title, j.description_text) AGAINST (:q IN NATURAL LANGUAGE MODE)")
+            params["q"] = filters.q
+        if filters.seniority:
+            where.append("j.seniority IN :seniority")
+            params["seniority"] = [v.value for v in filters.seniority]
+        if filters.workplace:
+            where.append("j.workplace_type IN :workplace")
+            params["workplace"] = [v.value for v in filters.workplace]
+        if filters.status is not None:
+            where.append("j.status = :status")
+            params["status"] = filters.status.value
+        else:
+            where.append("j.status <> 'hidden'")
+        if filters.min_fit is not None:
+            where.append("j.fit_score >= :min_fit")
+            params["min_fit"] = filters.min_fit
+        if filters.min_salary is not None:
+            where.append("COALESCE(j.salary_max, j.salary_min) >= :min_salary")
+            params["min_salary"] = filters.min_salary
+        stmt = text(_RANKED_SQL.format(where=" AND ".join(where)))
+        if filters.seniority:
+            stmt = stmt.bindparams(bindparam("seniority", expanding=True))
+        if filters.workplace:
+            stmt = stmt.bindparams(bindparam("workplace", expanding=True))
+        rows = await self._session.execute(stmt, params)
         return [RankedJob.model_validate(r._mapping) for r in rows]
 
     async def get(self, job_id: int) -> JobDetail | None:
