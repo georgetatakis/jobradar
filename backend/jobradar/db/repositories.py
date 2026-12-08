@@ -41,6 +41,22 @@ class PipelineRunOut(BaseModel):
     error_message: str | None
 
 
+class SearchProfileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    active: bool
+    keywords: list[str]
+    exclude_keywords: list[str]
+    seniority: list[str]
+    workplace: list[str]
+    min_salary: int | None
+    regions: list[str] | None
+    max_years_experience: int | None
+    updated_at: UtcDatetime
+
+
 class JobDetail(BaseModel):
     id: int
     company: str
@@ -158,6 +174,10 @@ class SearchProfileRepository:
         }
         stmt = mysql_insert(SearchProfile).values(name=p.name, **values)
         await self._session.execute(stmt.on_duplicate_key_update(**values))
+
+    async def list_all(self) -> list[SearchProfileOut]:
+        rows = await self._session.scalars(select(SearchProfile).order_by(SearchProfile.name))
+        return [SearchProfileOut.model_validate(r) for r in rows]
 
 
 class PipelineRunRepository:
