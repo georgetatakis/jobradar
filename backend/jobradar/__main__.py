@@ -22,12 +22,13 @@ def main() -> int:
     summaries = asyncio.run(run(args.source, args.companies))
     for s in summaries:
         logger.info(
-            "source=%s status=%s fetched=%d inserted=%d filtered=%d errors=%d",
+            "source=%s status=%s fetched=%d inserted=%d filtered=%d classified=%d errors=%d",
             s.source,
             s.status,
             s.fetched,
             s.inserted,
             s.filtered,
+            s.classified,
             s.errors,
         )
     return 1 if any(s.status == RunStatus.FAILED for s in summaries) else 0

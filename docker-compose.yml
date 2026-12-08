@@ -25,6 +25,22 @@ services:
       mysql:
         condition: service_healthy
 
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "-m", "jobradar.worker"]
+    environment:
+      DATABASE_URL: mysql+aiomysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE}
+      OLLAMA_URL: http://ollama:11434
+    volumes:
+      - ./config:/config:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+
   ollama:
     image: ollama/ollama
     restart: unless-stopped
