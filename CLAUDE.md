@@ -9,7 +9,7 @@ This is also a portfolio project for a backend Python job search. Code quality, 
 commit history and the README matter as much as features.
 
 ## Stack (don't change without asking)
-- Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, httpx, APScheduler
+- Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, httpx (worker: plain asyncio loop)
 - MySQL 8
 - Ollama, model `qwen2.5:14b` (fallback `llama3.1:8b`)
 - React + TypeScript + Vite + Tailwind + TanStack Query
