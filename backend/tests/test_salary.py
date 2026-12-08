@@ -23,6 +23,15 @@ from jobradar.pipeline.salary import annualize, parse_salary
         ("$50 stipend", None),
         ("", None),
         ("$10 - $20", None),
+        ("The monthly rate for this internship is $12,500 + a housing stipend.", (150000, 150000)),
+        ("The hourly rate of $45 applies.", (93600, 93600)),
+        ("Annual bonus program. The base is $12,500 total.", None),
+        ("base range for this position is 132,948.00–189,927.00 USD", (132948, 189927)),
+        ("range is 132,948.00\ufffd189,927.00 USD", (132948, 189927)),
+        ("range is 132,948 - 189,927 USD", (132948, 189927)),
+        ("range is 132,948-189,927", None),
+        ("$275B in annualized spend", None),
+        ("up to $10,000 per year toward fertility benefits", None),
     ],
 )
 def test_parse_salary(text: str, expected: tuple[int, int] | None) -> None:

@@ -15,6 +15,16 @@ _PATTERN = re.compile(
     rf"(?:\s{{0,3}}(?:USD\s{{0,3}})?(?P<unit>{_UNIT}))?",
     re.IGNORECASE,
 )
+# "132,948.00-189,927.00 USD": no "$", so the trailing USD is required. U+FFFD is a bad-decode dash.
+_USD_PATTERN = re.compile(
+    rf"(?<![\d,.$])(?P<a>{_NUM})\s?[-–—\ufffd]\s?(?P<b>{_NUM})\s?USD\b",
+    re.IGNORECASE,
+)
+# Unit stated just before the amount: "monthly rate for this internship is $12,500".
+_PRE_UNIT = re.compile(
+    r"\b(?P<unit>hourly|monthly|annual|yearly)\s(?:rate|pay|salary|wage)\b[^.$\d]{0,40}?\b(?:is|of)\s*$",
+    re.IGNORECASE,
+)
 _BOUNDS = {"hour": (7, 500), "month": (1_000, 60_000), "year": (20_000, 1_000_000)}
 
 
@@ -40,16 +50,21 @@ def _period(unit: str | None) -> str | None:
 def parse_salary(text: str) -> tuple[int, int] | None:
     """Annual USD (min, max) from posting text, or None if nothing reliable is found."""
     found: list[tuple[int, int]] = []
-    for m in _PATTERN.finditer(text):
+    for m in sorted(
+        [*_PATTERN.finditer(text), *_USD_PATTERN.finditer(text)], key=lambda x: x.start()
+    ):
+        g = m.groupdict()
         lo = float(m["a"].replace(",", ""))
         hi = float(m["b"].replace(",", "")) if m["b"] else lo
-        if m["kb"] and not m["ka"]:
+        if g.get("kb") and not g.get("ka"):
             lo *= 1000
             hi *= 1000
         else:
-            lo *= 1000 if m["ka"] else 1
-            hi *= 1000 if m["kb"] else 1
-        period = _period(m["unit"])
+            lo *= 1000 if g.get("ka") else 1
+            hi *= 1000 if g.get("kb") else 1
+        period = _period(g.get("unit"))
+        if period is None and (pre := _PRE_UNIT.search(text[max(0, m.start() - 80) : m.start()])):
+            period = _period(pre["unit"])
         if period is None:
             # shortcut: unitless single amounts are skipped (bonus/funding noise); upgrade if
             # postings state bare single salaries.
