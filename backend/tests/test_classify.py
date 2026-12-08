@@ -103,7 +103,9 @@ def test_workplace_filled_when_unknown() -> None:
 
 def test_tags_trimmed_and_deduped() -> None:
     job = _job()
-    tags = ["Python", "python", "SQL"] + [f"t{i}" for i in range(15)]
+    names = [f"t{i}" for i in range(15)]
+    job = _job(description="Python SQL " + " ".join(names))
+    tags = ["Python", "python", "SQL"] + names
     apply_classification(job, _cls(tags=tags), NOW)
     assert job.tags[:2] == ["python", "sql"]
     assert len(job.tags) == 10
@@ -144,3 +146,20 @@ def test_user_message_location_check() -> None:
         "Location check: outside the US\n"
     )
     assert build_user_message(_job()).startswith("Location check: unclear\n")
+
+
+def _tags(description: str, tags: list[str]) -> list[str]:
+    job = _job(description=description)
+    apply_classification(job, _cls(tags=tags), NOW)
+    return job.tags
+
+
+def test_tags_must_appear_in_text() -> None:
+    assert _tags("We use Go and Kafka.", ["python", "sql"]) == []
+    assert _tags("We use Go and Kafka.", ["go", "kafka", "python"]) == ["go", "kafka"]
+    assert _tags("We use Postgres.", ["postgresql"]) == ["postgresql"]
+    assert _tags("We use Go.", ["golang"]) == ["go"]
+    assert _tags("We use Postgres.", ["postgres", "postgresql"]) == ["postgresql"]
+    assert _tags("We go above and beyond.", ["go"]) == []
+    assert _tags("We use JavaScript.", ["java"]) == []
+    assert _tags("We use C++.", ["c++"]) == ["c++"]

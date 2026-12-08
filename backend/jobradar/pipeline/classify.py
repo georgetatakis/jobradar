@@ -1,4 +1,5 @@
 import hashlib
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -38,9 +39,29 @@ _LOCATION_LABEL: dict[LocationClass, str] = {
     "unclear": "unclear",
 }
 
+_TAG_ALIASES = {
+    "postgres": "postgresql",
+    "golang": "go",
+    "k8s": "kubernetes",
+    "js": "javascript",
+    "nodejs": "node.js",
+}
+
 
 def _location_class(job: Job) -> LocationClass:
     return classify_location([job.location] if job.location else [], None)
+
+
+def _in_text(spelling: str, text: str) -> bool:
+    # shortcut: "Go" at the start of a sentence still matches; upgrade if invented go tags show up.
+    flags = 0 if spelling == "go" else re.IGNORECASE
+    word = "Go" if spelling == "go" else re.escape(spelling)
+    return re.search(rf"(?<![\w+#.]){word}(?![\w+#])", text, flags) is not None
+
+
+def _tag_in_text(tag: str, text: str) -> bool:
+    spellings = [tag, *(a for a, canon in _TAG_ALIASES.items() if canon == tag)]
+    return any(_in_text(s, text) for s in spellings)
 
 
 def build_user_message(job: Job) -> str:
@@ -76,7 +97,11 @@ def apply_classification(job: Job, c: Classification, now: datetime) -> None:
         if job.fit_score < c.fit_score:
             job.fit_reason += " Capped at 10: located outside the US."
     # dict.fromkeys dedupes and keeps order
-    job.tags = list(dict.fromkeys(t.strip().lower() for t in c.tags if t.strip()))[:10]
+    text = f"{job.title}\n{job.description_text}"
+    tags = dict.fromkeys(
+        _TAG_ALIASES.get(t.strip().lower(), t.strip().lower()) for t in c.tags if t.strip()
+    )
+    job.tags = [t for t in tags if _tag_in_text(t, text)][:10]
     parsed = parse_salary(job.description_text)
     if parsed:
         job.salary_min, job.salary_max = parsed
