@@ -1,10 +1,23 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query
 
 from jobradar.api.deps import SessionDep
-from jobradar.api.schemas import JobStatusUpdate
-from jobradar.db.repositories import JobDetail, JobRepository
+from jobradar.api.schemas import JobPage, JobStatusUpdate
+from jobradar.db.repositories import JobDetail, JobFilters, JobRepository
 
 router = APIRouter(tags=["jobs"])
+
+
+@router.get("/jobs")
+async def list_jobs(
+    session: SessionDep,
+    filters: Annotated[JobFilters, Query()],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> JobPage:
+    items = await JobRepository(session).ranked(filters, limit, offset)
+    return JobPage(items=items, limit=limit, offset=offset)
 
 
 @router.get("/jobs/{job_id}", responses={404: {"description": "Job not found"}})

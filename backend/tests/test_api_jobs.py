@@ -9,6 +9,7 @@ from jobradar.db.models import (
     AtsType,
     ClassificationStatus,
     Job,
+    JobStatus,
     RawPosting,
     Seniority,
     Source,
@@ -21,6 +22,12 @@ async def add_job(
     s: AsyncSession,
     key: str = "j1",
     status: ClassificationStatus = ClassificationStatus.CLASSIFIED,
+    *,
+    fit_score: int = 82,
+    workplace: WorkplaceType = WorkplaceType.REMOTE,
+    seniority: Seniority = Seniority.ENTRY,
+    job_status: JobStatus = JobStatus.NEW,
+    title: str = "Backend Engineer",
 ) -> int:
     cid = await CompanyRepository(s).upsert("Acme", "acme", AtsType.GREENHOUSE, "acme")
     await RawPostingRepository(s).upsert(Source.GREENHOUSE, key, {"k": key}, company_id=cid)
@@ -31,17 +38,18 @@ async def add_job(
         raw_posting_id=raw_id,
         company_id=cid,
         dedupe_key=key.ljust(64, "x"),
-        title="Backend Engineer",
+        title=title,
         location="Berlin",
-        workplace_type=WorkplaceType.REMOTE,
-        seniority=Seniority.ENTRY,
+        workplace_type=workplace,
+        seniority=seniority,
+        status=job_status,
         salary_min=50000,
         salary_max=70000,
         salary_currency="EUR",
         description_text="Python and SQL",
         url="https://example.com/j1",
         posted_at=datetime(2026, 1, 1, 12, 0),
-        fit_score=82 if classified else None,
+        fit_score=fit_score if classified else None,
         fit_reason="Good match" if classified else None,
         tags=["python", "sql"] if classified else None,
         classification_status=status,
@@ -109,3 +117,95 @@ async def test_patch_invalid_body(
 ) -> None:
     job_id = await add_job(session)
     assert (await api_client.patch(f"/jobs/{job_id}", json=body)).status_code == 422
+
+
+async def test_list_jobs(session: AsyncSession, api_client: httpx.AsyncClient) -> None:
+    job_id = await add_job(session)
+    r = await api_client.get("/jobs")
+    assert r.status_code == 200
+    assert r.json() == {
+        "items": [
+            {
+                "id": job_id,
+                "company": "Acme",
+                "title": "Backend Engineer",
+                "location": "Berlin",
+                "seniority": "entry",
+                "workplace_type": "remote",
+                "status": "new",
+                "fit_score": 82,
+                "salary_min": 50000,
+                "salary_max": 70000,
+                "salary_currency": "EUR",
+                "tags": ["python", "sql"],
+                "posted_at": "2026-01-01T12:00:00Z",
+            }
+        ],
+        "limit": 50,
+        "offset": 0,
+    }
+
+
+async def test_list_jobs_repeated_params(
+    session: AsyncSession, api_client: httpx.AsyncClient
+) -> None:
+    await add_job(session, "a", workplace=WorkplaceType.REMOTE)
+    await add_job(session, "b", workplace=WorkplaceType.HYBRID)
+    await add_job(session, "c", workplace=WorkplaceType.ONSITE)
+    r = await api_client.get("/jobs", params=[("workplace", "remote"), ("workplace", "hybrid")])
+    assert r.status_code == 200
+    assert {i["workplace_type"] for i in r.json()["items"]} == {"remote", "hybrid"}
+
+
+async def test_list_jobs_hidden(session: AsyncSession, api_client: httpx.AsyncClient) -> None:
+    visible = await add_job(session, "a")
+    hidden = await add_job(session, "b", job_status=JobStatus.HIDDEN)
+    default = await api_client.get("/jobs")
+    assert [i["id"] for i in default.json()["items"]] == [visible]
+    only_hidden = await api_client.get("/jobs", params={"status": "hidden"})
+    assert [i["id"] for i in only_hidden.json()["items"]] == [hidden]
+
+
+async def test_list_jobs_paging(session: AsyncSession, api_client: httpx.AsyncClient) -> None:
+    await add_job(session, "a", fit_score=90)
+    second = await add_job(session, "b", fit_score=50)
+    r = await api_client.get("/jobs", params={"limit": 1, "offset": 1})
+    body = r.json()
+    assert [i["id"] for i in body["items"]] == [second]
+    assert (body["limit"], body["offset"]) == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"limit": 0},
+        {"limit": 101},
+        {"offset": -1},
+        {"seniority": "boss"},
+        {"workplace": "moon"},
+        {"status": "archived"},
+        {"min_fit": 101},
+        {"min_salary": -1},
+        {"q": ""},
+    ],
+)
+async def test_list_jobs_invalid_params(
+    api_client: httpx.AsyncClient, params: dict[str, str | int]
+) -> None:
+    assert (await api_client.get("/jobs", params=params)).status_code == 422
+
+
+async def test_list_jobs_openapi(api_client: httpx.AsyncClient) -> None:
+    op = (await api_client.get("/openapi.json")).json()["paths"]["/jobs"]["get"]
+    params = {p["name"]: p for p in op["parameters"]}
+    assert set(params) == {
+        "q",
+        "seniority",
+        "workplace",
+        "status",
+        "min_fit",
+        "min_salary",
+        "limit",
+        "offset",
+    }
+    assert params["seniority"]["schema"]["type"] == "array"
