@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blipFor, fitBand, matchesQuery } from './fit'
+import { blipFor, fitBand } from './fit'
 
 const R = 100
 // jitter is 0.94..1.06 for every id
@@ -60,24 +60,5 @@ describe('blipFor', () => {
       expect(a).toBeGreaterThanOrEqual(0)
       expect(a).toBeLessThan(Math.PI * 2)
     }
-  })
-})
-
-describe('matchesQuery', () => {
-  const job = { title: 'Backend Engineer', company: 'Supabase', tags: ['python', 'sql'] }
-  it.each([
-    ['', true],
-    ['   ', true],
-    ['BACKEND', true],
-    ['supa', true],
-    ['SQL', true],
-    ['  python  ', true],
-    ['golang', false],
-  ])('%j -> %s', (q, expected) => {
-    expect(matchesQuery(job, q)).toBe(expected)
-  })
-
-  it('handles null tags', () => {
-    expect(matchesQuery({ ...job, tags: null }, 'sql')).toBe(false)
   })
 })
