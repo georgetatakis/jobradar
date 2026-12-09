@@ -2,6 +2,7 @@ import os
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
+import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -9,6 +10,8 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from testcontainers.community.mysql import MySqlContainer
 
+from jobradar.api.deps import get_session
+from jobradar.api.main import app
 from jobradar.db.session import make_sessionmaker
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -54,3 +57,17 @@ async def session(db_at_head: None) -> AsyncIterator[AsyncSession]:
             await s.execute(text(f"DELETE FROM {t}"))
         await s.commit()
     await maker.kw["bind"].dispose()
+
+
+@pytest.fixture
+async def api_client(session: AsyncSession) -> AsyncIterator[httpx.AsyncClient]:
+    async def _override() -> AsyncIterator[AsyncSession]:
+        yield session
+
+    app.dependency_overrides[get_session] = _override
+    transport = httpx.ASGITransport(app=app)
+    try:
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()

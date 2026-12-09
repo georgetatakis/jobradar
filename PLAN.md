@@ -155,11 +155,12 @@ Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
 **Done when:** worker runs unattended for 48 hours and `jobs` has a few hundred classified rows.
 
 ### Phase 2 — API (~3–4 days)
-- [ ] `GET /jobs` with filters: q, seniority, workplace, min_salary, min_fit, status, pagination
-- [ ] `GET /jobs/{id}`, `PATCH /jobs/{id}` (status)
-- [ ] `GET/POST/PUT /search-profiles`
-- [ ] `GET /pipeline/runs` (health page)
-- [ ] API tests against a real MySQL container
+- [x] `GET /jobs` with filters: q, seniority, workplace, min_salary, min_fit, status, pagination
+- [x] `GET /jobs/{id}`, `PATCH /jobs/{id}` (status)
+- [x] `GET /search-profiles` (read-only)
+  <!-- shortcut: no POST/PUT; run.py re-syncs config/search_profiles.yaml every run and the pipeline reads the YAML, so API edits would be lost. Add writes once the DB becomes the source of truth. -->
+- [x] `GET /pipeline/runs` (health page)
+- [x] API tests against a real MySQL container
 
 ### Phase 3 — Frontend (~1 week)
 - [ ] Design system from your Pinterest refs (tokens: color, type, spacing)

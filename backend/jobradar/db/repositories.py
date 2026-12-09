@@ -1,24 +1,80 @@
 import hashlib
 import json
-from datetime import datetime
 from typing import Any, cast
 
-from pydantic import BaseModel, field_validator
-from sqlalchemy import CursorResult, func, insert, text, update
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import CursorResult, bindparam, func, insert, select, text, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jobradar.config import SearchProfileConfig
 from jobradar.db.models import (
     AtsType,
+    ClassificationStatus,
     Company,
+    Job,
+    JobStatus,
     PipelineRun,
     RawPosting,
     RunStatus,
     SearchProfile,
+    Seniority,
     Source,
+    WorkplaceType,
 )
-from jobradar.db.session import utcnow
+from jobradar.db.session import UtcDatetime, utcnow
+
+
+class PipelineRunOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    source: Source
+    status: RunStatus
+    started_at: UtcDatetime
+    finished_at: UtcDatetime | None
+    fetched: int
+    inserted: int
+    filtered: int
+    classified: int
+    errors: int
+    error_message: str | None
+
+
+class SearchProfileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    active: bool
+    keywords: list[str]
+    exclude_keywords: list[str]
+    seniority: list[str]
+    workplace: list[str]
+    min_salary: int | None
+    regions: list[str] | None
+    max_years_experience: int | None
+    updated_at: UtcDatetime
+
+
+class JobDetail(BaseModel):
+    id: int
+    company: str
+    title: str
+    location: str | None
+    workplace_type: WorkplaceType
+    seniority: Seniority
+    salary_min: int | None
+    salary_max: int | None
+    salary_currency: str | None
+    description_text: str
+    url: str
+    posted_at: UtcDatetime | None
+    fit_score: int | None
+    fit_reason: str | None
+    tags: list[str] | None
+    status: JobStatus
+    classification_status: ClassificationStatus
 
 
 class RawPostingRepository:
@@ -119,6 +175,10 @@ class SearchProfileRepository:
         stmt = mysql_insert(SearchProfile).values(name=p.name, **values)
         await self._session.execute(stmt.on_duplicate_key_update(**values))
 
+    async def list_all(self) -> list[SearchProfileOut]:
+        rows = await self._session.scalars(select(SearchProfile).order_by(SearchProfile.name))
+        return [SearchProfileOut.model_validate(r) for r in rows]
+
 
 class PipelineRunRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -162,17 +222,38 @@ class PipelineRunRepository:
             )
         )
 
+    async def recent(self, limit: int) -> list[PipelineRunOut]:
+        rows = await self._session.scalars(
+            select(PipelineRun)
+            .order_by(PipelineRun.started_at.desc(), PipelineRun.id.desc())
+            .limit(limit)
+        )
+        return [PipelineRunOut.model_validate(r) for r in rows]
+
+
+class JobFilters(BaseModel):
+    q: str | None = Field(None, min_length=1, max_length=200)
+    seniority: list[Seniority] = []
+    workplace: list[WorkplaceType] = []
+    status: JobStatus | None = None
+    min_fit: int | None = Field(None, ge=0, le=100)
+    min_salary: int | None = Field(None, ge=0)
+
 
 class RankedJob(BaseModel):
     id: int
     company: str
     title: str
     location: str | None
+    seniority: Seniority
+    workplace_type: WorkplaceType
+    status: JobStatus
     fit_score: int | None
     salary_min: int | None
     salary_max: int | None
+    salary_currency: str | None
     tags: list[str] | None
-    posted_at: datetime | None
+    posted_at: UtcDatetime | None
 
     @field_validator("tags", mode="before")
     @classmethod
@@ -181,16 +262,19 @@ class RankedJob(BaseModel):
         return json.loads(v) if isinstance(v, str) else v
 
 
-# Answers: which classified jobs should I look at first? Fit band (80+, 60-79, 40-59, <40) beats
-# python/sql tag matches (0-2), which beat the exact fit_score, then newest, then id for a stable
-# order. The band/JSON sort keys are computed, so no column index can serve the ORDER BY; only
-# the classification_status filter uses ix_jobs_classification_status.
-_RANKED_SQL = text("""
-    SELECT j.id, c.name AS company, j.title, j.location, j.fit_score,
-           j.salary_min, j.salary_max, j.tags, j.posted_at
+# Answers: which classified jobs should I look at first? Optional filters (full-text q, seniority,
+# workplace, status, min fit, min salary) are ANDed into the WHERE; user values are always bound
+# parameters. Fit band (80+, 60-79, 40-59, <40) beats python/sql tag matches (0-2), which beat the
+# exact fit_score, then newest, then id for a stable order. The band/JSON sort keys are computed,
+# so no column index can serve the ORDER BY. The WHERE can use ix_jobs_classification_status, and
+# q uses the ft_jobs_text FULLTEXT index; the other filters are applied to the remaining rows.
+_RANKED_SQL = """
+    SELECT j.id, c.name AS company, j.title, j.location, j.seniority, j.workplace_type,
+           j.status, j.fit_score, j.salary_min, j.salary_max, j.salary_currency, j.tags,
+           j.posted_at
     FROM jobs j
     JOIN companies c ON c.id = j.company_id
-    WHERE j.classification_status = 'classified'
+    WHERE {where}
     ORDER BY
         CASE WHEN j.fit_score >= 80 THEN 3 WHEN j.fit_score >= 60 THEN 2
              WHEN j.fit_score >= 40 THEN 1 ELSE 0 END DESC,
@@ -199,14 +283,77 @@ _RANKED_SQL = text("""
         j.fit_score DESC,
         j.posted_at DESC,
         j.id
-    LIMIT :limit
-""")
+    LIMIT :limit OFFSET :offset
+"""
 
 
 class JobRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def ranked(self, limit: int) -> list[RankedJob]:
-        rows = await self._session.execute(_RANKED_SQL, {"limit": limit})
+    async def ranked(self, filters: JobFilters, limit: int, offset: int = 0) -> list[RankedJob]:
+        where = ["j.classification_status = 'classified'"]
+        params: dict[str, Any] = {"limit": limit, "offset": offset}
+        if filters.q is not None:
+            where.append("MATCH(j.title, j.description_text) AGAINST (:q IN NATURAL LANGUAGE MODE)")
+            params["q"] = filters.q
+        if filters.seniority:
+            where.append("j.seniority IN :seniority")
+            params["seniority"] = [v.value for v in filters.seniority]
+        if filters.workplace:
+            where.append("j.workplace_type IN :workplace")
+            params["workplace"] = [v.value for v in filters.workplace]
+        if filters.status is not None:
+            where.append("j.status = :status")
+            params["status"] = filters.status.value
+        else:
+            where.append("j.status <> 'hidden'")
+        if filters.min_fit is not None:
+            where.append("j.fit_score >= :min_fit")
+            params["min_fit"] = filters.min_fit
+        if filters.min_salary is not None:
+            where.append("COALESCE(j.salary_max, j.salary_min) >= :min_salary")
+            params["min_salary"] = filters.min_salary
+        stmt = text(_RANKED_SQL.format(where=" AND ".join(where)))
+        if filters.seniority:
+            stmt = stmt.bindparams(bindparam("seniority", expanding=True))
+        if filters.workplace:
+            stmt = stmt.bindparams(bindparam("workplace", expanding=True))
+        rows = await self._session.execute(stmt, params)
         return [RankedJob.model_validate(r._mapping) for r in rows]
+
+    async def get(self, job_id: int) -> JobDetail | None:
+        row = (
+            await self._session.execute(
+                select(
+                    Job.id,
+                    Company.name.label("company"),
+                    Job.title,
+                    Job.location,
+                    Job.workplace_type,
+                    Job.seniority,
+                    Job.salary_min,
+                    Job.salary_max,
+                    Job.salary_currency,
+                    Job.description_text,
+                    Job.url,
+                    Job.posted_at,
+                    Job.fit_score,
+                    Job.fit_reason,
+                    Job.tags,
+                    Job.status,
+                    Job.classification_status,
+                )
+                .join(Company, Company.id == Job.company_id)
+                .where(Job.id == job_id)
+            )
+        ).first()
+        return JobDetail.model_validate(row._mapping) if row else None
+
+    async def set_status(self, job_id: int, status: JobStatus) -> bool:
+        job = await self._session.get(Job, job_id)
+        if job is None:
+            return False
+        job.status = status
+        await self._session.flush()
+        return True
