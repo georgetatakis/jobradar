@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T00:00:00Z",
+  "generatedAt": "2026-12-09T00:00:00Z",
   "title": "Design System: JobRadar",
   "extensions": {
     "colorMeta": {
@@ -18,26 +18,31 @@
     },
     "typographyMeta": {
       "wordmark": { "displayName": "Wordmark", "purpose": "Doto dot-matrix, the JobRadar mark top-left of the hero only." },
-      "score": { "displayName": "Score Numeral", "purpose": "Doto, white, the fit score under each fit ring." },
+      "score": { "displayName": "Score Numeral", "purpose": "Doto, white, the fit score under each 60px fit ring from 640px up, beside the 44px ring below." },
       "title": { "displayName": "Card Title", "purpose": "Job title on a card; 17px under 640px." },
-      "heading": { "displayName": "Section Heading", "purpose": "Dim list heading: Best fits / Matches." },
+      "heading": { "displayName": "Section Heading", "purpose": "Dim list heading: Best fits / Matches (when any filter is set); filter sheet title in text." },
       "body": { "displayName": "Body", "purpose": "Company, location, empty and no-match messages." },
-      "data": { "displayName": "Data", "purpose": "Salary, date, tags, workplace chip." },
-      "hint": { "displayName": "Hint", "purpose": "Status line, reading hint and legend over the radar, with a black text halo." }
+      "data": { "displayName": "Data", "purpose": "Salary, date, tags, workplace chip, filter toggles, salary field, slider value, Clear filters link." },
+      "hint": { "displayName": "Hint", "purpose": "Status line, reading hint and legend over the radar (black text halo); page n labels." },
+      "legend": { "displayName": "Filter Legend", "purpose": "Dim fieldset legends in the filter panel." },
+      "button": { "displayName": "Button", "purpose": "Outline buttons, the filter sheet Show jobs button." }
     },
     "shadows": [
       { "name": "search-halo", "value": "0 0 0 1px var(--color-bg), 0 18px 60px -10px color-mix(in srgb, var(--color-glow) 18%, transparent)", "purpose": "The one lift in the system: a soft white halo under the search field." },
-      { "name": "text-halo", "value": "0 0 4px var(--color-bg), 0 0 10px var(--color-bg), 0 0 2px var(--color-bg)", "purpose": "Black text-shadow on hint text that sits over the radar dots." }
+      { "name": "text-halo", "value": "0 0 4px var(--color-bg), 0 0 10px var(--color-bg), 0 0 2px var(--color-bg)", "purpose": "Black text-shadow on hint text that sits over the radar dots." },
+      { "name": "sheet-backdrop", "value": "::backdrop { background: color-mix(in srgb, var(--color-bg) 70%, transparent) }", "purpose": "Dims the page behind the phone filter sheet; not a shadow, the sheet itself is flat." }
     ],
     "motion": [
       { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Card entrance easing." },
-      { "name": "rise", "value": "rise 0.9s var(--ease-out-expo) both, 110ms stagger", "purpose": "Card fade-up 14px on load. Off under reduced motion." },
+      { "name": "rise", "value": "rise 0.9s var(--ease-out-expo) both, 110ms stagger capped at the sixth card", "purpose": "Card fade-up 14px on load. Off under reduced motion." },
       { "name": "shimmer", "value": "shimmer 2.4s ease-in-out infinite, staggered", "purpose": "Lit fit-ring dots breathe to 0.35 opacity. Off under reduced motion." },
-      { "name": "radar-sweep", "value": "7000ms per turn, 1.3rad trail, blip flare decay 1400ms", "purpose": "Radar beam, particle wedge and blip flare. Frozen to one still frame under reduced motion: no drift, no parallax, static blips." }
+      { "name": "radar-sweep", "value": "7000ms per turn, 1.3rad trail, blip flare decay 1400ms", "purpose": "Radar beam, particle wedge and blip flare. Frozen to one still frame under reduced motion: no drift, no parallax, static blips." },
+      { "name": "empty-sweep", "value": "spin 7s linear infinite", "purpose": "Dot sweep on the empty-state radar. Still under reduced motion." }
     ],
     "breakpoints": [
       { "name": "sm", "value": "640px" },
-      { "name": "hero", "value": "601px" }
+      { "name": "hero", "value": "601px" },
+      { "name": "list-wide", "value": "861px" }
     ]
   },
   "components": [
@@ -58,12 +63,44 @@
       "css": ".ds-search { position: relative; display: flex; align-items: center; gap: 12px; height: 52px; width: min(100%, 520px); padding: 0 16px; background: var(--color-surface-2, #141414); border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; box-shadow: 0 0 0 1px #000, 0 18px 60px -10px rgba(255,255,255,0.18); } .ds-search:focus-within { border-color: var(--color-glow, #fff); } .ds-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--color-text, #f2f2f2); caret-color: #fff; font: 400 16px/1.5 Inter, system-ui, sans-serif; } .ds-search input::placeholder { color: var(--color-text-dim, #9a9a9a); }"
     },
     {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The default button: hairline outline on black; border turns white on hover; disabled drops to line and faint text.",
+      "html": "<button class=\"ds-btn\">Previous</button> <button class=\"ds-btn\" disabled>Next</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; background: transparent; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 500 14px/1 Inter, system-ui, sans-serif; cursor: pointer; } .ds-btn:hover:enabled { border-color: var(--color-glow, #fff); } .ds-btn:focus-visible { outline: 1px solid var(--color-glow, #fff); outline-offset: 2px; } .ds-btn:disabled { cursor: default; border-color: var(--color-line, #2a2a2a); color: var(--color-text-faint, #5c5c5c); }"
+    },
+    {
+      "name": "Sheet Primary Button",
+      "kind": "button",
+      "refersTo": "button-sheet-primary",
+      "description": "The one filled button in the system: white Show jobs closing the phone filter sheet.",
+      "html": "<button class=\"ds-btn-fill\">Show jobs</button>",
+      "css": ".ds-btn-fill { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 44px; background: var(--color-glow, #fff); border: 1px solid var(--color-glow, #fff); border-radius: 2px; color: var(--color-bg, #000); font: 500 14px/1 Inter, system-ui, sans-serif; cursor: pointer; } .ds-btn-fill:focus-visible { outline: 1px solid var(--color-glow, #fff); outline-offset: 2px; }"
+    },
+    {
       "name": "Workplace Chip",
       "kind": "chip",
       "refersTo": "workplace-chip",
       "description": "Hairline-bordered mono tag for workplace type; never takes a hue.",
       "html": "<span class=\"ds-chip-wp\">hybrid</span>",
       "css": ".ds-chip-wp { display: inline-block; padding: 1px 8px; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 400 13px/1.4 'JetBrains Mono', monospace; text-transform: lowercase; }"
+    },
+    {
+      "name": "Filter Toggle",
+      "kind": "chip",
+      "refersTo": "filter-toggle",
+      "description": "Mono hairline option with a 7px marker: square for multi-select, round for single choice. On: white border, text and filled marker.",
+      "html": "<label class=\"ds-tog\"><input type=\"checkbox\" checked><span>remote</span></label> <label class=\"ds-tog\"><input type=\"checkbox\"><span>hybrid</span></label> <label class=\"ds-tog ds-tog-radio\"><input type=\"radio\" name=\"st\"><span>saved</span></label>",
+      "css": ".ds-tog { position: relative; display: inline-block; } .ds-tog input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; } .ds-tog span { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text-dim, #9a9a9a); font: 400 13px/1 'JetBrains Mono', monospace; text-transform: lowercase; } .ds-tog span::before { content: ''; width: 7px; height: 7px; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; } .ds-tog-radio span::before { border-radius: 50%; } .ds-tog:hover span { color: var(--color-text, #f2f2f2); } .ds-tog input:checked + span { border-color: var(--color-glow, #fff); color: var(--color-text, #f2f2f2); } .ds-tog input:checked + span::before { border-color: var(--color-glow, #fff); background: var(--color-glow, #fff); } .ds-tog input:focus-visible + span { outline: 1px solid var(--color-glow, #fff); outline-offset: 2px; }"
+    },
+    {
+      "name": "Salary Field",
+      "kind": "input",
+      "refersTo": "salary-field",
+      "description": "Compact mono field with a dim $ prefix; border turns white on focus.",
+      "html": "<label class=\"ds-sal\"><span aria-hidden=\"true\">$</span><input inputmode=\"numeric\" placeholder=\"Any\" aria-label=\"Minimum salary\"></label>",
+      "css": ".ds-sal { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; background: var(--color-surface-2, #141414); border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; font: 400 13px/1 'JetBrains Mono', monospace; } .ds-sal:focus-within { border-color: var(--color-glow, #fff); } .ds-sal span { color: var(--color-text-dim, #9a9a9a); } .ds-sal input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--color-text, #f2f2f2); caret-color: #fff; font: inherit; } .ds-sal input::placeholder { color: var(--color-text-dim, #9a9a9a); }"
     },
     {
       "name": "Fit Legend",
@@ -87,13 +124,15 @@
     "keyCharacteristics": [
       "Black and white only, with one exception: fit signal green and red on blips, legend and lit ring dots.",
       "Art stays out of the way of data.",
-      "Lots of negative space.",
+      "Lots of negative space: a paged ranked list beside a narrow filter sidebar, dark space kept.",
       "Thin lines: 1px hairlines, 2px radius, flat cards.",
       "Colour is never the only cue: distance, size, brightness, hollow vs filled, and the printed score.",
-      "Doto for wordmark and score numerals, Inter for text, JetBrains Mono for data."
+      "Doto for wordmark and score numerals, Inter for text, JetBrains Mono for data.",
+      "Hairline outline buttons; one filled white button, the phone sheet's Show jobs."
     ],
     "rules": [
-      { "name": "The Dot Face Rule", "body": "Doto is the radar's voice: the wordmark and score numerals, nothing else. Never body, never headings, never buttons.", "section": "typography" }
+      { "name": "The Dot Face Rule", "body": "Doto is the radar's voice: the wordmark and score numerals, nothing else. Never body, never headings, never buttons.", "section": "typography" },
+      { "name": "The One Filled Button Rule", "body": "Buttons are hairline outlines on transparent black. The single filled button is the phone filter sheet's white \"Show jobs\" (glow fill, bg text), the one action that ends the sheet. Never add a second filled button, and never fill one with a hue.", "section": "components" }
     ],
     "dos": [
       "Do keep hierarchy in brightness, weight and space, not hue.",

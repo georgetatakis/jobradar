@@ -8,7 +8,15 @@ const fill = {
   weak: 'fill-fit-weak',
 }
 
-export default function FitRing({ score, size = 60 }: { score: number | null; size?: number }) {
+export default function FitRing({
+  score,
+  size = 60,
+  compact = false,
+}: {
+  score: number | null
+  size?: number
+  compact?: boolean
+}) {
   const lit = score === null ? 0 : Math.ceil(score / (100 / RINGS))
   const c = size / 2
   const onClass = `${fill[fitBand(score)]} animate-[shimmer_2.4s_ease-in-out_infinite]`
@@ -31,16 +39,17 @@ export default function FitRing({ score, size = 60 }: { score: number | null; si
       )
     }
   }
+  const label = score === null ? 'Fit score unavailable' : `Fit score ${score} of 100`
+  if (compact) {
+    return (
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={label}>
+        {dots}
+      </svg>
+    )
+  }
   return (
     <div className="flex items-center gap-2 sm:flex-col sm:gap-1.5">
-      <svg
-        viewBox={`0 0 ${size} ${size}`}
-        width={size}
-        height={size}
-        className="size-11 sm:size-15"
-        role="img"
-        aria-label={score === null ? 'Fit score unavailable' : `Fit score ${score} of 100`}
-      >
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="size-11 sm:size-15" role="img" aria-label={label}>
         {dots}
       </svg>
       <b className="font-dot text-[26px] leading-none font-extrabold text-glow">{score ?? '—'}</b>

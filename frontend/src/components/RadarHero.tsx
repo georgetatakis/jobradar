@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { components } from '../api/schema'
-import { blipFor, matchesQuery, type FitBand } from '../lib/fit'
+import { blipFor, type FitBand } from '../lib/fit'
 
 type RankedJob = components['schemas']['RankedJob']
 
@@ -20,7 +20,7 @@ function startRadar(
   stand: HTMLElement,
   jobsRef: { current: RankedJob[] },
   reduced: boolean,
-  queryRef: { current: string },
+  matchRef: { current: ReadonlySet<number> | null },
 ): Radar {
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
   const { width: w, height: h } = canvas.getBoundingClientRect()
@@ -80,7 +80,7 @@ function startRadar(
     top: boolean
     hit: number
   })[] = []
-  let cachedQ = ''
+  let cachedMatch: ReadonlySet<number> | null | undefined // undefined = hits stale
   let hits: boolean[] = []
 
   // one pre-rendered glow sprite per colour, so flares cost a drawImage, not a gradient per frame
@@ -148,7 +148,7 @@ function startRadar(
     const jobs = jobsRef.current
     if (jobs !== cachedJobs) {
       cachedJobs = jobs
-      cachedQ = '\0' // can't match a real query, forces hits recompute
+      cachedMatch = undefined
       blips = jobs.map((j, i) => ({
         ...blipFor(j, i, R),
         fit: j.fit_score,
@@ -157,10 +157,10 @@ function startRadar(
         hit: -1e9,
       }))
     }
-    const q = queryRef.current
-    if (q !== cachedQ) {
-      cachedQ = q
-      hits = jobs.map((j) => matchesQuery(j, q))
+    const set = matchRef.current
+    if (set !== cachedMatch) {
+      cachedMatch = set
+      hits = jobs.map((j) => !set || set.has(j.id))
     }
 
     ctx.clearRect(0, 0, w, h)
@@ -316,24 +316,25 @@ export default function RadarHero({
   status,
   query,
   onQueryChange,
+  matchIds,
 }: {
   jobs: RankedJob[]
   status: 'loading' | 'error' | 'ok'
   query: string
   onQueryChange: (q: string) => void
+  matchIds: ReadonlySet<number> | null
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const standRef = useRef<HTMLDivElement>(null)
-  const queryRef = useRef('')
+  const matchRef = useRef(matchIds)
   const radarRef = useRef<Radar>(NOOP)
   const jobsRef = useRef(jobs)
-  const q = query.trim().toLowerCase()
 
-  // Read by the frame loop, so typing never rebuilds the canvas.
+  // Read by the frame loop, so filter changes never rebuild the canvas.
   useEffect(() => {
-    queryRef.current = q
+    matchRef.current = matchIds
     radarRef.current.redraw()
-  }, [q])
+  }, [matchIds])
 
   useEffect(() => {
     jobsRef.current = jobs
@@ -349,7 +350,7 @@ export default function RadarHero({
     // Fires once on observe, then on every resize: rebuild the scene each time.
     const ro = new ResizeObserver(() => {
       radarRef.current.stop()
-      radarRef.current = startRadar(canvas, stand, jobsRef, reduced, queryRef)
+      radarRef.current = startRadar(canvas, stand, jobsRef, reduced, matchRef)
     })
     ro.observe(canvas)
     return () => {
@@ -381,8 +382,20 @@ export default function RadarHero({
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder="Search title, company or stack"
-            className="min-w-0 flex-1 border-0 bg-transparent text-text caret-glow outline-0 placeholder:text-text-dim"
+            className="min-w-0 flex-1 border-0 bg-transparent text-text caret-glow outline-0 focus-visible:outline-0! placeholder:text-text-dim [&::-webkit-search-cancel-button]:appearance-none"
           />
+          {query && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => onQueryChange('')}
+              className="group grid size-6 flex-none cursor-pointer place-items-center border-0 bg-transparent p-0"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" className="stroke-text-dim group-hover:stroke-text" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          )}
         </label>
         <p
           role={status === 'error' ? 'alert' : undefined}
@@ -391,7 +404,9 @@ export default function RadarHero({
           {status === 'loading' && 'Scanning…'}
           {status === 'error' && 'Could not load jobs. Check that the API is running.'}
           {status === 'ok' &&
-            (q ? `${jobs.filter((j) => matchesQuery(j, q)).length} of ${jobs.length} match` : `${jobs.length} jobs on the radar`)}
+            (matchIds
+              ? `${jobs.filter((j) => matchIds.has(j.id)).length} of ${jobs.length} match`
+              : `${jobs.length} jobs on the radar`)}
         </p>
         <p className="text-center font-mono text-xs leading-[1.4] text-text-dim [text-shadow:0_0_4px_var(--color-bg),0_0_10px_var(--color-bg),0_0_2px_var(--color-bg)]">
           Each dot is a job. Closer and brighter means a better fit.

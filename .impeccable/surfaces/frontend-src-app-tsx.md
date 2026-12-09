@@ -19,3 +19,12 @@ FORM: User-pinned direction (design/refs + iterations to mock d-radar.html); see
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 Approved mock: .impeccable/approved/radar/d-radar.html
+
+## Job list extension (approved 2026-12-09)
+Below the hero hairline, the 3 "Best fits" cards become the full ranked list, 25 per page, Previous / page n / Next (API has no total; Next disabled on a short page). Heading "Best fits", "Matches" when any filter is set.
+Filter sidebar 216px, sticky, left of the list from 861px up: seniority and workplace as multi-select mono toggles (white border + filled square when on), status as single choice (any = API default, hides hidden), minimum fit slider 0-100 step 10 with a 28px fit ring readout, minimum salary field with `$` prefix. "Clear filters" when any are set. At 860px and below: a "Filters · n" button opens a native-dialog bottom sheet with the same controls; filters apply live, "Show jobs" closes it.
+Hero search box is the q filter. All filter state and page live in the URL query string.
+The radar keeps the unfiltered top 100 as its field and dims blips missing from the server's filtered result to 15%; match set and jobs reach the draw loop through refs, so filter changes never restart the sweep.
+Empty state: 120px dotted radar with a turning sweep (still under reduced motion), "No jobs match", a hint, "Clear filters".
+Approved mock: .impeccable/mocks/job-list/list.html
+Adaptation: below 640px the job card keeps the score numeral beside the fit ring (shipped and approved with the radar page in PR #16); the mock's stacked numeral was a simplification.

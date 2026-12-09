@@ -20,9 +20,3 @@ export function blipFor(job: { id: number; fit_score: number | null }, index: nu
     hollow: band === 'weak',
   }
 }
-
-// Case-insensitive, trimmed; an empty query matches everything.
-export function matchesQuery(job: { title: string; company: string; tags: string[] | null }, q: string) {
-  const n = q.trim().toLowerCase()
-  return !n || [job.title, job.company, ...(job.tags ?? [])].some((f) => f.toLowerCase().includes(n))
-}

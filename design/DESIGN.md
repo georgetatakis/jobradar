@@ -50,6 +50,16 @@ typography:
     fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.4
+  legend:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1.5
+  button:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 500
+    lineHeight: 1
 rounded:
   base: "2px"
 spacing:
@@ -58,6 +68,10 @@ spacing:
   card-pad: "24px"
   list-top: "72px"
   list-bottom: "120px"
+  list-max: "780px"
+  list-max-wide: "1060px"
+  sidebar: "216px"
+  sidebar-gap: "48px"
 components:
   job-card:
     backgroundColor: "{colors.surface}"
@@ -79,6 +93,43 @@ components:
   fit-ring:
     size: "60px"
     typography: "{typography.score}"
+  fit-ring-phone:
+    size: "44px"
+    typography: "{typography.score}"
+  fit-ring-compact:
+    size: "28px"
+  button:
+    textColor: "{colors.text}"
+    typography: "{typography.button}"
+    rounded: "{rounded.base}"
+    height: "36px"
+    padding: "0 14px"
+  button-sheet-primary:
+    backgroundColor: "{colors.glow}"
+    textColor: "{colors.bg}"
+    typography: "{typography.button}"
+    rounded: "{rounded.base}"
+    height: "44px"
+    width: "100%"
+  filter-toggle:
+    textColor: "{colors.text-dim}"
+    typography: "{typography.data}"
+    rounded: "{rounded.base}"
+    height: "30px"
+    padding: "0 10px"
+  filter-toggle-on:
+    textColor: "{colors.text}"
+  salary-field:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.text}"
+    typography: "{typography.data}"
+    rounded: "{rounded.base}"
+    height: "36px"
+    padding: "0 10px"
+  filter-sheet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.base}"
 ---
 
 # JobRadar design direction
@@ -102,14 +153,19 @@ The search is the "radar": you're one person scanning a huge field and the right
   live in the header, empty states, loading states and backgrounds behind *nothing readable*. Job cards sit on
   flat `surface` panels so text stays sharp. Text that must sit over the radar (the search hints) carries a
   black text-shadow halo so it never fights the dots.
-- **Lots of negative space.** Fewer, bigger elements. Don't fill the screen. The home list shows three cards.
+- **Lots of negative space.** Fewer, bigger elements. Don't fill the screen. The home list is a paged ranked list (25 per page) beside a
+  narrow filter sidebar; the dark space around it stays.
 - **Thin lines.** 1px hairline borders and dividers. No heavy shadows, no gradients on UI chrome. The one lift
   in the system is the soft white halo under the search field, the bright thing the eye lands on.
+- **The One Filled Button Rule.** Buttons are hairline outlines on transparent black. The single filled button
+  is the phone filter sheet's white "Show jobs" (`glow` fill, `bg` text), the one action that ends the sheet.
+  Never add a second filled button, and never fill one with a hue.
 - **Fit signal colours.** Green = strong fit (score 70+). Red = weak fit (under 40) or needs review (no score).
   40-69 stays white. Colour is never the only cue: blips also differ by size and brightness (better fit = larger,
   brighter, closer to the centre), and weak/unscored blips are hollow rings while scored ones are filled dots.
   The fit score is always also shown as a number.
-- **Status without color.** Saved/hidden/applied use icons + text, never hue. (Not built yet; holds when it is.)
+- **Status without color.** Saved/hidden/applied use icons + text, never hue. The status filter is plain mono
+  text options; per-card status marking is not built yet and holds to this when it is.
 
 ## Tokens
 ```css
@@ -135,18 +191,31 @@ The search is the "radar": you're one person scanning a huge field and the right
 
 ### Type as shipped
 - **Wordmark:** Doto 800, 22px, tracking 0.04em, `text`, top-left of the hero.
-- **Score numeral:** Doto 800, 26px, `glow` (white, never a fit colour), under the fit ring. `—` when unscored.
+- **Score numeral:** Doto 800, 26px, `glow` (white, never a fit colour), under the fit ring from 640px up and
+  beside it below 640px. `—` when unscored.
 - **Card title:** Inter 600, 19px / 1.3 (17px under 640px), balanced wrap.
-- **Section heading:** Inter 600, 15px, `text-dim` ("Best fits" / "Matches").
+- **Section heading:** Inter 600, 15px, `text-dim` ("Best fits"; "Matches" when any filter is set). The filter
+  sheet's "Filters" title uses the same size in `text`.
+- **Filter legend:** Inter 600, 13px, `text-dim` (Seniority, Workplace, Status, Minimum fit, Minimum salary).
+- **Button:** Inter 500, 14px, line-height 1.
+- **Empty-state title:** Inter 600, 17px / 1.3, `text` ("No jobs match").
 - **Body:** Inter 400, 16px / 1.5.
-- **Data:** JetBrains Mono 400, 13px / 1.4, `text-dim` (salary, date, tags). Hero hints 12px. Radar labels 10px.
+- **Data:** JetBrains Mono 400, 13px / 1.4, `text-dim` (salary, date, tags, filter toggles, salary field, slider
+  value, "Clear filters" link). Hero hints and the `page n` labels 12px. Radar labels 10px.
 - **The Dot Face Rule.** Doto is the radar's voice: the wordmark and score numerals, nothing else. Never body,
   never headings, never buttons.
 
 ### Layout as shipped
 - Hero: full width, 520px tall on phones, `min(92vh, 900px)` with a 600px floor from 601px up.
-- List: one column, max 780px, 16px side padding, 16px between cards, 72px above, 120px below.
-- Cards: 24px padding (18px on phones); title and meta on the left, fit ring top-right.
+- List, 860px and below: one column, max 780px, 16px side padding, 16px between cards, 72px above, 120px below.
+  The head row holds the section heading, `page n` and a "Filters · n" outline button that opens the filter sheet.
+- List, 861px and up: max 1060px, two columns: a 216px filter sidebar (sticky, 24px from the top) and the list,
+  48px apart. The "Filters" button is hidden.
+- 25 jobs per page. A pager closes the list 24px below the last card: Previous, `page n`, Next, spread across the
+  column. The API has no total, so Next is disabled on a short page. Changing page scrolls back to the head row.
+- Filter state and page live in the URL query string (`history.replaceState`), so any view is linkable.
+- Cards: 24px padding (18px on phones); title and meta on the left, fit ring top-right (from 640px a column
+  spanning the card; below it an absolutely placed 44px ring with the numeral beside it).
 
 ## Signature elements
 - **Radar hero:** the home header is a canvas radar made of dots. Five dotted rings tilted back in 3D
@@ -162,18 +231,42 @@ The search is the "radar": you're one person scanning a huge field and the right
     scored strong/mid blips are filled dots.
   - A blip flares with a soft glow of its own colour as the beam passes, fading over ~1.4s.
   - The top 3 are labelled `Company score` in mono.
-  - Search dims non-matching blips to 15% instead of removing them; the count line reads `n of N match`.
+  - The radar keeps the unfiltered top 100 as its field. When any filter is set (the hero search is the `q`
+    filter), blips missing from the server's filtered result (first 100) dim to 15% instead of disappearing,
+    and the count line reads `n of N match`. Matches and jobs reach the draw loop through refs, so filter
+    changes never restart the sweep.
 - **Search over the radar:** the search field sits over the lower radar, followed by a mono status line
   (`Scanning…`, `N jobs on the radar`, or the error), a one-line reading hint ("Each dot is a job. Closer and
   brighter means a better fit."), and a legend: a filled green dot "strong fit, 70+" and a hollow red ring
-  "weak or unscored".
+  "weak or unscored". Once there is a query, a 24px clear button (14px hairline ×, `text-dim`, `text` on hover)
+  sits at the field's right end; the native search cancel button is hidden.
 - **Fit ring:** five concentric dotted rings, 60px. Lit rings = `ceil(score / 20)`; lit dots take the score's
-  band colour and shimmer gently, unlit dots are `line-strong`. The score is always printed beneath in Doto.
-  Still to build from the original direction: the dotted ring as loading spinner and empty-state graphic.
+  band colour and shimmer gently, unlit dots are `line-strong`. On cards the score is always printed in Doto:
+  beneath a 60px ring from 640px up, beside a 44px ring below 640px. The compact 28px variant (no numeral) is the
+  minimum-fit slider's readout; the slider's mono value prints the number next to it.
+  Still to build from the original direction: the dotted ring as loading spinner.
+- **Empty radar:** when filters return nothing, a hairline-bordered panel (64px vertical padding) holds a 120px
+  dotted five-ring radar with a white dot sweep turning once every 7s (still under reduced motion), "No jobs
+  match", a dim hint, and an outline "Clear filters" button. With no filters and no jobs, a plain dim line
+  instead ("No jobs yet. The next scan will fill the radar.").
+- **Filter controls:** seniority and workplace are multi-select toggles; status is a single choice (any, new,
+  saved, seen, hidden). Each option is a 30px hairline box (`line-strong` border, 10px side padding) in lowercase
+  mono 13px `text-dim`, led by a 7px marker: square for multi-select, round for single choice. On: border and
+  label turn `glow`/`text` and the marker fills white. No hue, no fill on the box. Minimum fit is a native range
+  (0-100, step 10, white accent) with the compact fit ring left and the value (`any` at 0) right. Minimum salary
+  is a 36px `surface-2` field with a dim `$` prefix, grouped with thousands separators, border `glow` on focus.
+  A mono underlined "Clear filters" link appears when any filter is set. Filters apply live.
+- **Filter sheet (860px and below):** a native `<dialog>` anchored to the bottom, full width, max 85vh, `surface`
+  with a `line-strong` top hairline over a 70% black backdrop. Header row (title + 36px hairline close button),
+  the same filter controls scrolling between hairlines, and the full-width 44px white "Show jobs" button, which
+  only closes the sheet. 18px side padding throughout.
+- **Buttons:** 36px outline buttons: transparent, `line-strong` hairline, Inter 500 14px `text`; border turns
+  `glow` on hover; disabled drops to `line` border and `text-faint`. Icons are 16px 1.5-stroke line drawings.
 - **Hero/list break:** a flat 1px `line` hairline under the hero. (The earlier contour-divider idea was dropped.)
 
 ## Motion
-- Card entrance: `rise` (fade up 14px, 0.9s, expo-out), staggered 110ms per card.
+- Card entrance: `rise` (fade up 14px, 0.9s, expo-out), staggered 110ms per card, capped at the sixth card.
+- Empty radar: dot sweep turns once every 7s, linear.
 - Fit ring: lit dots shimmer (opacity to 0.35 and back, 2.4s, staggered around the ring).
 - Radar: 7s sweep, beam flare on blips, star drift, mouse parallax. All on one requestAnimationFrame loop.
 
@@ -182,7 +275,11 @@ The search is the "radar": you're one person scanning a huge field and the right
 - Visible focus: 1px `--glow` outline + 2px offset. The search field's border turns `glow` while focused.
 - The radar canvas is `aria-hidden`; everything it says is also in text (count line, legend, cards).
   The fit ring is `role="img"` with "Fit score N of 100" or "Fit score unavailable".
+- Filter toggles are real checkboxes and radios in fieldsets with legends; the focus outline moves to the
+  visible box. The sidebar is an `aside` labelled "Filters"; the pager is a `nav` labelled "Pages"; the list
+  is `aria-busy` while loading; icon-only buttons carry labels ("Close filters", "Clear search").
 - Respect `prefers-reduced-motion`: the radar draws one still frame. The sweep is frozen (beam at a fixed
   bearing with its static trail), stars don't drift, there is no mouse parallax, and blips are static (no
   flare as a beam passes; their glow is fixed by the frozen beam). Card fade-in and ring shimmer are off
-  (all CSS animations and transitions disabled). Search still dims non-matching blips, redrawn on input.
+  (all CSS animations and transitions disabled), and the empty radar's sweep stands still. Filters still dim
+  non-matching blips, redrawn when the match set changes.
