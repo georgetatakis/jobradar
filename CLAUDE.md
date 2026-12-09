@@ -119,7 +119,7 @@ Windows, PowerShell 5.1. No `make`: `tasks.ps1` at the repo root replaces it. It
 `backend\.venv` directly (no activation needed) and loads `.env` without overriding the shell.
 ```
 docker compose up -d                 # mysql + api + web (+ worker from Phase 1)
-.\tasks.ps1 test                     # pytest (extra args pass through: test -k health)
+.\tasks.ps1 test                     # pytest then vitest (extra args go to pytest: test -k health)
 .\tasks.ps1 lint                     # ruff, ruff format --check, mypy, oxlint, tsc
 .\tasks.ps1 format                   # ruff format + ruff check --fix
 .\tasks.ps1 migrate                  # alembic upgrade head
