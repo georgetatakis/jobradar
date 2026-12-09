@@ -163,7 +163,7 @@ Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
 - [x] API tests against a real MySQL container
 
 ### Phase 3 — Frontend (~1 week)
-- [ ] `tokens.css` from `design/DESIGN.md` + one sample page (header, one job card, radar-ring
+- [x] `tokens.css` from `design/DESIGN.md` + one sample page (header, one job card, radar-ring
   fit score). **Stop for approval before building other screens.**
 - [ ] Job list with filter sidebar, fit-score badge, workplace/seniority chips
 - [ ] Job detail panel, "Open posting" link, Save / Hide
