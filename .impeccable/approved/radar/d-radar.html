@@ -1,0 +1,129 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D · Radar</title><link rel="stylesheet" href="shared.css">
+<style>
+.hero { position: relative; height: min(92vh, 900px); min-height: 600px; overflow: hidden; border-bottom: 1px solid var(--line) }
+.hero canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.top { position: absolute; top: 24px; left: 24px }
+.stand { position: absolute; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); display: flex; flex-direction: column; align-items: center; gap: 12px }
+.stand p { font: 400 12px/1.4 var(--mono); color: var(--text-dim); text-align: center }
+main { max-width: 780px; margin: 0 auto; padding: 72px 16px 120px; display: grid; gap: 16px }
+@media (max-width: 600px) { .hero { min-height: 0; height: 520px } }
+.stand p { text-shadow: 0 0 4px #000, 0 0 10px #000, 0 0 2px #000 } .legend { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap } .legend span { display: inline-flex; align-items: center; gap: 6px }
+main h2 { font: 600 15px/1 var(--sans); color: var(--text-dim); margin-bottom: 8px }
+</style></head><body>
+<header class="hero">
+  <canvas id="r" aria-hidden="true"></canvas>
+  <div class="top"><span class="wordmark">JobRadar</span></div>
+  <div class="stand" id="stand">
+    <label class="search"><span class="sr-only">Search jobs</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg><input type="search" placeholder="Search title, company or stack"></label>
+    <p>Each dot is a job. Closer and brighter means a better fit.</p><p class="legend"><span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="var(--fit-strong)"/></svg>strong fit, 70+</span><span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="var(--fit-weak)" stroke-width="1.2"/></svg>weak or unscored</span></p>
+  </div>
+</header>
+<main><h2>Best fits</h2><div id="list" style="display:grid;gap:16px"></div></main>
+<script src="shared.js"></script>
+<script src="blips.js"></script>
+<script>
+function radar(canvas) {
+  const { ctx, w, h } = setupCanvas(canvas)
+  const css = getComputedStyle(document.documentElement)
+  const COL = { strong: css.getPropertyValue('--fit-strong').trim(), weak: css.getPropertyValue('--fit-weak').trim(), mid: '#ffffff' }
+  const R = Math.min(w * 0.46, h * 0.5), X0 = w / 2, Y0 = h * 0.4
+  const TURN = 7000, TRAIL = 1.3, TAU = Math.PI * 2, F = R * 2.6, TILT = w < 600 ? 0.7 : 0.95
+
+  // three star layers: far/dim/slow, mid, near/bright/fast; par = mouse parallax in px
+  const layers = [[1400, 0.6, 0.1, 0.18, 0.006, 4], [3200, 1.0, 0.2, 0.3, 0.02, 12], [11000, 1.7, 0.45, 0.35, 0.05, 28]]
+    .map(([per, size, a0, aR, drift, par]) => ({ size, drift, par, stars: Array.from({ length: Math.round(w * h / per) }, () => ({ x: Math.random() * w, y: Math.random() * h, a: a0 + Math.random() * aR })) }))
+
+  const ringDots = []
+  for (let k = 1; k <= 5; k++) { const r = R * k / 5, n = Math.round(r * 0.9); for (let j = 0; j < n; j++) ringDots.push({ a: j / n * TAU, r, al: 0.62 - k * 0.09 }) }
+  const field = Array.from({ length: Math.round(R * R / 26) }, () => ({ a: Math.random() * TAU, r: R * Math.sqrt(Math.random()) }))
+  const band = (fit) => fit == null || fit < 40 ? 'weak' : fit >= 70 ? 'strong' : 'mid'
+  const blips = BLIPS.map(([id, fit, company], i) => ({
+    id, fit, company, top: i < 3, band: band(fit),
+    a: (i * 2.39996 + (id % 7) * 0.05) % TAU,
+    r: R * Math.max(0.08, 1 - (fit ?? 0) / 100) * (0.94 + ((id * 37) % 13) / 100),
+    hit: -1e9,
+  }))
+  // one pre-rendered glow sprite per colour, so flares cost a drawImage, not a gradient per frame
+  const sprite = {}
+  for (const [k, c] of Object.entries(COL)) {
+    const s = document.createElement('canvas'); s.width = s.height = 64
+    const g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+    gr.addColorStop(0, c); gr.addColorStop(1, 'transparent'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); sprite[k] = s
+  }
+
+  let mx = 0, my = 0, cx = 0, cy = 0
+  if (!REDUCED) addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1 })
+
+  const behind = (beam, a) => ((beam - a) % TAU + TAU) % TAU
+  let X, Y, cT, sT, cY, sY
+  // disc plane -> screen: tilt back around x, slight yaw from the mouse, perspective divide
+  const P = (a, r) => {
+    const x = Math.cos(a) * r, y = Math.sin(a) * r
+    const z = -y * sT + x * sY, s = F / (F + z)
+    return [X + x * cY * s, Y + y * cT * s, s]
+  }
+  const line = (a1, r1, a2, r2) => { const [x1, y1] = P(a1, r1), [x2, y2] = P(a2, r2); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke() }
+
+  function frame(now, beam) {
+    cx += (mx - cx) * 0.05; cy += (my - cy) * 0.05
+    X = X0 + cx * 10; Y = Y0 + cy * 6
+    const tilt = TILT + cy * 0.06, yaw = cx * 0.14
+    cT = Math.cos(tilt); sT = Math.sin(tilt); cY = Math.cos(yaw); sY = Math.sin(yaw)
+
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#fff'
+    for (const L of layers) {
+      const ox = -cx * L.par, oy = -cy * L.par
+      for (const s of L.stars) {
+        if (!REDUCED) { s.y -= L.drift * 16; if (s.y < -30) s.y += h + 60 }
+        ctx.globalAlpha = s.a; ctx.fillRect(((s.x + ox) % w + w) % w, s.y + oy, L.size, L.size)
+      }
+    }
+
+    ctx.lineWidth = 1; ctx.strokeStyle = '#fff'
+    ctx.globalAlpha = 0.1; line(0, R * 1.08, Math.PI, R * 1.08); line(Math.PI / 2, R * 1.08, -Math.PI / 2, R * 1.08)
+    for (let d = 0; d < 360; d += 5) {
+      const a = d / 180 * Math.PI - Math.PI / 2, long = d % 30 === 0
+      ctx.globalAlpha = long ? 0.4 : 0.18; line(a, R * 1.02, a, R * (long ? 1.07 : 1.04))
+    }
+    ctx.font = '10px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.globalAlpha = 0.4
+    if (w > 600) for (let d = 0; d < 360; d += 30) { const [tx, ty] = P(d / 180 * Math.PI - Math.PI / 2, R * 1.13); ctx.fillText(String(d).padStart(3, '0'), tx, ty + 3) }
+    ctx.textAlign = 'left'
+    for (let k = 1; k <= 4; k++) { const [tx, ty] = P(0, R * k / 5); ctx.fillText(String(100 - k * 20), tx + 4, ty - 4) }
+
+    for (const d of ringDots) { const [x, y, s] = P(d.a, d.r); ctx.globalAlpha = d.al; ctx.fillRect(x - .6 * s, y - .6 * s, 1.2 * s, 1.2 * s) }
+    for (const d of field) {
+      const t = behind(beam, d.a); if (t > TRAIL) continue
+      const k = 1 - t / TRAIL, [x, y, s] = P(d.a, d.r)
+      ctx.globalAlpha = k * k * 0.9; ctx.fillRect(x - .75 * s, y - .75 * s, 1.5 * s, 1.5 * s)
+    }
+    for (let r = 4; r < R; r += 3) { const [x, y, s] = P(beam, r); ctx.globalAlpha = 0.95 - r / R * 0.45; ctx.fillRect(x - .8 * s, y - .8 * s, 1.6 * s, 1.6 * s) }
+
+    for (const b of blips) {
+      const t = behind(beam, b.a)
+      if (!REDUCED && t < 0.05 && now - b.hit > 1000) b.hit = now
+      const glow = REDUCED ? Math.max(0, 1 - t / TRAIL) : Math.exp(-(now - b.hit) / 1400)
+      const fit = b.fit ?? 0, [x, y, s] = P(b.a, b.r)
+      const size = (1 + fit / 100 * 1.8) * s, base = 0.2 + fit / 100 * 0.6
+      if (glow > 0.02) { const g = (14 + size * 5) * 2; ctx.globalAlpha = glow * 0.6; ctx.drawImage(sprite[b.band], x - g / 2, y - g / 2, g, g) }
+      ctx.globalAlpha = Math.min(1, base + glow * 0.6)
+      if (b.band === 'weak') { ctx.strokeStyle = COL.weak; ctx.beginPath(); ctx.arc(x, y, 2.2 * s, 0, TAU); ctx.stroke() }
+      else { ctx.fillStyle = COL[b.band]; ctx.beginPath(); ctx.arc(x, y, size, 0, TAU); ctx.fill() }
+      if (b.top && glow > 0.08) { ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.4 + glow * 0.6; ctx.fillText(`${b.company} ${b.fit}`, x + 8, y - 6) }
+      ctx.fillStyle = '#fff'
+    }
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(X, Y, 2, 0, TAU); ctx.fill()
+  }
+
+  frame(0, -Math.PI / 4)
+  document.getElementById('stand').style.top = (P(Math.PI / 2, R * 0.62)[1]) + 'px'
+  if (location.hash === '#bench') { const t = performance.now(); for (let i = 0; i < 200; i++) frame(i * 16, i * 0.03); document.title = 'ms/frame ' + ((performance.now() - t) / 200).toFixed(2); return }
+  if (REDUCED) return
+  const t0 = performance.now()
+  const loop = (now) => { frame(now, -Math.PI / 2 + ((now - t0) / TURN) * TAU); requestAnimationFrame(loop) }
+  requestAnimationFrame(loop)
+}
+radar(document.getElementById('r'))
+list.innerHTML = JOBS.map((j, i) => cardHTML(j, i)).join('')
+</script>
+</body></html>

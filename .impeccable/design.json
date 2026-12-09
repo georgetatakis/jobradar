@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:00:00Z",
+  "title": "Design System: JobRadar",
+  "extensions": {
+    "colorMeta": {
+      "bg": { "role": "neutral", "displayName": "Deep Black", "canonical": "#000000", "tonalRamp": ["#000000", "#050505", "#0b0b0b", "#141414", "#2a2a2a", "#4a4a4a", "#9a9a9a", "#f2f2f2"] },
+      "surface": { "role": "neutral", "displayName": "Card Black", "canonical": "#0b0b0b", "tonalRamp": ["#000000", "#050505", "#0b0b0b", "#141414", "#2a2a2a", "#4a4a4a", "#9a9a9a", "#f2f2f2"] },
+      "surface-2": { "role": "neutral", "displayName": "Input Black", "canonical": "#141414", "tonalRamp": ["#000000", "#050505", "#0b0b0b", "#141414", "#2a2a2a", "#4a4a4a", "#9a9a9a", "#f2f2f2"] },
+      "line": { "role": "neutral", "displayName": "Hairline", "canonical": "#2a2a2a", "tonalRamp": ["#000000", "#050505", "#0b0b0b", "#141414", "#2a2a2a", "#4a4a4a", "#9a9a9a", "#f2f2f2"] },
+      "line-strong": { "role": "neutral", "displayName": "Strong Hairline", "canonical": "#4a4a4a", "tonalRamp": ["#000000", "#050505", "#0b0b0b", "#141414", "#2a2a2a", "#4a4a4a", "#9a9a9a", "#f2f2f2"] },
+      "text": { "role": "neutral", "displayName": "Paper White", "canonical": "#f2f2f2", "tonalRamp": ["#000000", "#050505", "#0b0b0b", "#141414", "#2a2a2a", "#4a4a4a", "#9a9a9a", "#f2f2f2"] },
+      "text-dim": { "role": "neutral", "displayName": "Dim Grey", "canonical": "#9a9a9a", "tonalRamp": ["#000000", "#050505", "#0b0b0b", "#141414", "#2a2a2a", "#4a4a4a", "#9a9a9a", "#f2f2f2"] },
+      "text-faint": { "role": "neutral", "displayName": "Faint Grey", "canonical": "#5c5c5c", "tonalRamp": ["#000000", "#050505", "#0b0b0b", "#141414", "#2a2a2a", "#4a4a4a", "#9a9a9a", "#f2f2f2"] },
+      "glow": { "role": "primary", "displayName": "Glow White", "canonical": "#ffffff", "tonalRamp": ["#000000", "#141414", "#2a2a2a", "#4a4a4a", "#9a9a9a", "#c8c8c8", "#f2f2f2", "#ffffff"] },
+      "fit-strong": { "role": "secondary", "displayName": "Muted Fit Green", "canonical": "#7fae8f", "tonalRamp": ["oklch(25% 0.03 155)", "oklch(35% 0.04 155)", "oklch(45% 0.05 155)", "oklch(55% 0.06 155)", "oklch(69% 0.06 155)", "oklch(78% 0.05 155)", "oklch(87% 0.03 155)", "oklch(95% 0.015 155)"] },
+      "fit-weak": { "role": "tertiary", "displayName": "Muted Fit Red", "canonical": "#b8716c", "tonalRamp": ["oklch(25% 0.04 25)", "oklch(35% 0.05 25)", "oklch(45% 0.07 25)", "oklch(55% 0.08 25)", "oklch(62% 0.08 25)", "oklch(74% 0.06 25)", "oklch(85% 0.035 25)", "oklch(95% 0.015 25)"] }
+    },
+    "typographyMeta": {
+      "wordmark": { "displayName": "Wordmark", "purpose": "Doto dot-matrix, the JobRadar mark top-left of the hero only." },
+      "score": { "displayName": "Score Numeral", "purpose": "Doto, white, the fit score under each fit ring." },
+      "title": { "displayName": "Card Title", "purpose": "Job title on a card; 17px under 640px." },
+      "heading": { "displayName": "Section Heading", "purpose": "Dim list heading: Best fits / Matches." },
+      "body": { "displayName": "Body", "purpose": "Company, location, empty and no-match messages." },
+      "data": { "displayName": "Data", "purpose": "Salary, date, tags, workplace chip." },
+      "hint": { "displayName": "Hint", "purpose": "Status line, reading hint and legend over the radar, with a black text halo." }
+    },
+    "shadows": [
+      { "name": "search-halo", "value": "0 0 0 1px var(--color-bg), 0 18px 60px -10px color-mix(in srgb, var(--color-glow) 18%, transparent)", "purpose": "The one lift in the system: a soft white halo under the search field." },
+      { "name": "text-halo", "value": "0 0 4px var(--color-bg), 0 0 10px var(--color-bg), 0 0 2px var(--color-bg)", "purpose": "Black text-shadow on hint text that sits over the radar dots." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Card entrance easing." },
+      { "name": "rise", "value": "rise 0.9s var(--ease-out-expo) both, 110ms stagger", "purpose": "Card fade-up 14px on load. Off under reduced motion." },
+      { "name": "shimmer", "value": "shimmer 2.4s ease-in-out infinite, staggered", "purpose": "Lit fit-ring dots breathe to 0.35 opacity. Off under reduced motion." },
+      { "name": "radar-sweep", "value": "7000ms per turn, 1.3rad trail, blip flare decay 1400ms", "purpose": "Radar beam, particle wedge and blip flare. Frozen to one still frame under reduced motion: no drift, no parallax, static blips." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "hero", "value": "601px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Job Card",
+      "kind": "card",
+      "refersTo": "job-card",
+      "description": "Flat surface card: title, company and location, mono meta row, fit ring top-right.",
+      "html": "<article class=\"ds-card\"><h3 class=\"ds-card-title\">Junior Backend Engineer (Python)</h3><div class=\"ds-card-ring\"><svg width=\"60\" height=\"60\" viewBox=\"0 0 60 60\" role=\"img\" aria-label=\"Fit score 82 of 100\"><g fill=\"#7fae8f\"><circle cx=\"35.5\" cy=\"32.2\" r=\"1.15\"/><circle cx=\"30\" cy=\"35.6\" r=\"1.15\"/><circle cx=\"24.5\" cy=\"32.2\" r=\"1.15\"/><circle cx=\"26\" cy=\"25.5\" r=\"1.15\"/><circle cx=\"34\" cy=\"25.5\" r=\"1.15\"/><circle cx=\"41\" cy=\"34\" r=\"1.15\"/><circle cx=\"30\" cy=\"41.6\" r=\"1.15\"/><circle cx=\"19\" cy=\"34\" r=\"1.15\"/><circle cx=\"22\" cy=\"20\" r=\"1.15\"/><circle cx=\"38\" cy=\"20\" r=\"1.15\"/></g><g fill=\"#4a4a4a\"><circle cx=\"30\" cy=\"2\" r=\"0.8\"/><circle cx=\"58\" cy=\"30\" r=\"0.8\"/><circle cx=\"30\" cy=\"58\" r=\"0.8\"/><circle cx=\"2\" cy=\"30\" r=\"0.8\"/></g></svg><b class=\"ds-score\">82</b></div><p class=\"ds-card-sub\">Acme · Remote, US</p><p class=\"ds-card-meta\"><span class=\"ds-chip\">remote</span><span>$85,000–$105,000</span><span>Dec 3</span></p></article>",
+      "css": ".ds-card { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; row-gap: 8px; max-width: 780px; padding: 24px; background: var(--color-surface, #0b0b0b); border: 1px solid var(--color-line, #2a2a2a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 400 16px/1.5 Inter, system-ui, sans-serif; transition: border-color 0.2s; } .ds-card:hover { border-color: var(--color-line-strong, #4a4a4a); } .ds-card-title { margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600; } .ds-card-ring { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: center; gap: 6px; } .ds-score { font: 800 26px/1 Doto, 'JetBrains Mono', monospace; color: var(--color-glow, #fff); } .ds-card-sub { margin: 0; color: var(--color-text-dim, #9a9a9a); } .ds-card-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font: 400 13px/1.4 'JetBrains Mono', monospace; color: var(--color-text-dim, #9a9a9a); } .ds-chip { padding: 1px 8px; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text, #f2f2f2); text-transform: lowercase; }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "The one lifted element: dark input with hairline border and a soft white halo; border turns white on focus.",
+      "html": "<label class=\"ds-search\"><span style=\"position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)\">Search jobs</span><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#9a9a9a\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-4.2-4.2\"/></svg><input type=\"search\" placeholder=\"Search title, company or stack\"></label>",
+      "css": ".ds-search { position: relative; display: flex; align-items: center; gap: 12px; height: 52px; width: min(100%, 520px); padding: 0 16px; background: var(--color-surface-2, #141414); border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; box-shadow: 0 0 0 1px #000, 0 18px 60px -10px rgba(255,255,255,0.18); } .ds-search:focus-within { border-color: var(--color-glow, #fff); } .ds-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--color-text, #f2f2f2); caret-color: #fff; font: 400 16px/1.5 Inter, system-ui, sans-serif; } .ds-search input::placeholder { color: var(--color-text-dim, #9a9a9a); }"
+    },
+    {
+      "name": "Workplace Chip",
+      "kind": "chip",
+      "refersTo": "workplace-chip",
+      "description": "Hairline-bordered mono tag for workplace type; never takes a hue.",
+      "html": "<span class=\"ds-chip-wp\">hybrid</span>",
+      "css": ".ds-chip-wp { display: inline-block; padding: 1px 8px; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 400 13px/1.4 'JetBrains Mono', monospace; text-transform: lowercase; }"
+    },
+    {
+      "name": "Fit Legend",
+      "kind": "custom",
+      "refersTo": "fit-ring",
+      "description": "Legend under the search: filled green dot for strong fit, hollow red ring for weak or unscored. Shape carries the meaning, not only hue.",
+      "html": "<p class=\"ds-legend\"><span><svg width=\"10\" height=\"10\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"5\" r=\"3.5\" fill=\"#7fae8f\"/></svg>strong fit, 70+</span><span><svg width=\"10\" height=\"10\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"5\" r=\"3.5\" fill=\"none\" stroke=\"#b8716c\" stroke-width=\"1.2\"/></svg>weak or unscored</span></p>",
+      "css": ".ds-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 0; padding: 12px; background: #000; font: 400 12px/1.4 'JetBrains Mono', monospace; color: var(--color-text-dim, #9a9a9a); } .ds-legend span { display: inline-flex; align-items: center; gap: 6px; }"
+    },
+    {
+      "name": "Wordmark",
+      "kind": "nav",
+      "description": "Doto dot-matrix wordmark, top-left of the hero.",
+      "html": "<span class=\"ds-wordmark\">JobRadar</span>",
+      "css": ".ds-wordmark { font: 800 22px/1 Doto, 'JetBrains Mono', monospace; letter-spacing: 0.04em; color: var(--color-text, #f2f2f2); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Radar",
+    "overview": "Monochrome, deep black, white line work. Quiet and vast: one small subject against a lot of dark space. The search is the \"radar\": you're one person scanning a huge field and the right jobs rise out of the noise.",
+    "keyCharacteristics": [
+      "Black and white only, with one exception: fit signal green and red on blips, legend and lit ring dots.",
+      "Art stays out of the way of data.",
+      "Lots of negative space.",
+      "Thin lines: 1px hairlines, 2px radius, flat cards.",
+      "Colour is never the only cue: distance, size, brightness, hollow vs filled, and the printed score.",
+      "Doto for wordmark and score numerals, Inter for text, JetBrains Mono for data."
+    ],
+    "rules": [
+      { "name": "The Dot Face Rule", "body": "Doto is the radar's voice: the wordmark and score numerals, nothing else. Never body, never headings, never buttons.", "section": "typography" }
+    ],
+    "dos": [
+      "Do keep hierarchy in brightness, weight and space, not hue.",
+      "Do give every fit colour a second cue: size, brightness, distance, hollow vs filled, and the number.",
+      "Do keep job cards on flat surface panels; textures live behind nothing readable.",
+      "Do draw one still radar frame under prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't put a hue on buttons, links, chips, text, borders, status or the score numeral.",
+      "Don't use heavy shadows or gradients on UI chrome.",
+      "Don't fill the screen."
+    ]
+  }
+}

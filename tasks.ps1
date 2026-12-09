@@ -1,6 +1,6 @@
 # Windows replacement for the Makefile.
 #
-#   .\tasks.ps1 test              # pytest
+#   .\tasks.ps1 test              # pytest, then vitest
 #   .\tasks.ps1 test -k health    # extra args go to pytest
 #   .\tasks.ps1 lint              # ruff + mypy (backend), oxlint + tsc (frontend)
 #   .\tasks.ps1 format            # ruff format + ruff check --fix
@@ -55,6 +55,7 @@ function Invoke-In {
 switch ($Task) {
     'test' {
         Invoke-In $Backend { Invoke-Step $Python (@('-m', 'pytest') + $Rest) }
+        Invoke-In $Frontend { Invoke-Step 'npm' @('test') }
     }
     'lint' {
         Invoke-In $Backend {
@@ -81,7 +82,7 @@ switch ($Task) {
     }
     default {
         Write-Host 'Usage: .\tasks.ps1 <task> [args]'
-        Write-Host '  test     run pytest (extra args passed through)'
+        Write-Host '  test     run pytest (extra args passed through), then vitest'
         Write-Host '  lint     ruff, ruff format --check, mypy, oxlint, tsc'
         Write-Host '  format   ruff format and ruff check --fix'
         Write-Host '  migrate  alembic upgrade head'
