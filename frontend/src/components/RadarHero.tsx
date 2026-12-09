@@ -18,7 +18,7 @@ const NOOP: Radar = { stop: () => {}, redraw: () => {} }
 function startRadar(
   canvas: HTMLCanvasElement,
   stand: HTMLElement,
-  jobs: RankedJob[],
+  jobsRef: { current: RankedJob[] },
   reduced: boolean,
   queryRef: { current: string },
 ): Radar {
@@ -72,16 +72,16 @@ function startRadar(
     a: Math.random() * TAU,
     r: R * Math.sqrt(Math.random()),
   }))
-  const blips = jobs.map((j, i) => ({
-    ...blipFor(j, i, R),
-    fit: j.fit_score,
-    company: j.company,
-    top: i < 3,
-    hit: -1e9,
-  }))
-
+  // Rebuilt at the top of frame when jobsRef.current changes.
+  let cachedJobs: RankedJob[] | null = null
+  let blips: (ReturnType<typeof blipFor> & {
+    fit: RankedJob['fit_score']
+    company: RankedJob['company']
+    top: boolean
+    hit: number
+  })[] = []
   let cachedQ = ''
-  let hits = jobs.map(() => true)
+  let hits: boolean[] = []
 
   // one pre-rendered glow sprite per colour, so flares cost a drawImage, not a gradient per frame
   const sprite = {} as Record<FitBand, HTMLCanvasElement>
@@ -145,6 +145,18 @@ function startRadar(
     cY = Math.cos(yaw)
     sY = Math.sin(yaw)
 
+    const jobs = jobsRef.current
+    if (jobs !== cachedJobs) {
+      cachedJobs = jobs
+      cachedQ = '\0' // can't match a real query, forces hits recompute
+      blips = jobs.map((j, i) => ({
+        ...blipFor(j, i, R),
+        fit: j.fit_score,
+        company: j.company,
+        top: i < 3,
+        hit: -1e9,
+      }))
+    }
     const q = queryRef.current
     if (q !== cachedQ) {
       cachedQ = q
@@ -314,6 +326,7 @@ export default function RadarHero({
   const standRef = useRef<HTMLDivElement>(null)
   const queryRef = useRef('')
   const radarRef = useRef<Radar>(NOOP)
+  const jobsRef = useRef(jobs)
   const q = query.trim().toLowerCase()
 
   // Read by the frame loop, so typing never rebuilds the canvas.
@@ -321,6 +334,11 @@ export default function RadarHero({
     queryRef.current = q
     radarRef.current.redraw()
   }, [q])
+
+  useEffect(() => {
+    jobsRef.current = jobs
+    radarRef.current.redraw()
+  }, [jobs])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -331,14 +349,14 @@ export default function RadarHero({
     // Fires once on observe, then on every resize: rebuild the scene each time.
     const ro = new ResizeObserver(() => {
       radarRef.current.stop()
-      radarRef.current = startRadar(canvas, stand, jobs, reduced, queryRef)
+      radarRef.current = startRadar(canvas, stand, jobsRef, reduced, queryRef)
     })
     ro.observe(canvas)
     return () => {
       ro.disconnect()
       radarRef.current.stop()
     }
-  }, [jobs])
+  }, [])
 
   return (
     <header className="relative h-[520px] overflow-hidden border-b border-line min-[601px]:h-[min(92vh,900px)] min-[601px]:min-h-[600px]">
