@@ -12,10 +12,12 @@ export default function FitRing({
   score,
   size = 60,
   compact = false,
+  stacked = false,
 }: {
   score: number | null
   size?: number
   compact?: boolean
+  stacked?: boolean
 }) {
   const lit = score === null ? 0 : Math.ceil(score / (100 / RINGS))
   const c = size / 2
@@ -48,8 +50,15 @@ export default function FitRing({
     )
   }
   return (
-    <div className="flex items-center gap-2 sm:flex-col sm:gap-1.5">
-      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="size-11 sm:size-15" role="img" aria-label={label}>
+    <div className={stacked ? 'flex flex-col items-center gap-1.5' : 'flex items-center gap-2 sm:flex-col sm:gap-1.5'}>
+      <svg
+        viewBox={`0 0 ${size} ${size}`}
+        width={size}
+        height={size}
+        className={stacked ? 'size-15' : 'size-11 sm:size-15'}
+        role="img"
+        aria-label={label}
+      >
         {dots}
       </svg>
       <b className="font-dot text-[26px] leading-none font-extrabold text-glow">{score ?? '—'}</b>

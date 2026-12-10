@@ -60,6 +60,16 @@ typography:
     fontSize: "14px"
     fontWeight: 500
     lineHeight: 1
+  detail-title:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+    lineHeight: 1.25
+  description:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.6
 rounded:
   base: "2px"
 spacing:
@@ -72,6 +82,9 @@ spacing:
   list-max-wide: "1060px"
   sidebar: "216px"
   sidebar-gap: "48px"
+  detail-panel: "480px"
+  detail-gap: "32px"
+  page-max-detail: "1520px"
 components:
   job-card:
     backgroundColor: "{colors.surface}"
@@ -130,6 +143,26 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
     rounded: "{rounded.base}"
+  job-detail-panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.base}"
+    width: "480px"
+  job-detail-sheet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    width: "100%"
+    height: "100%"
+  button-sheet:
+    textColor: "{colors.text}"
+    typography: "{typography.button}"
+    rounded: "{rounded.base}"
+    height: "44px"
+  status-message:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.base}"
+    padding: "10px 12px"
 ---
 
 # JobRadar design direction
@@ -159,13 +192,17 @@ The search is the "radar": you're one person scanning a huge field and the right
   in the system is the soft white halo under the search field, the bright thing the eye lands on.
 - **The One Filled Button Rule.** Buttons are hairline outlines on transparent black. The single filled button
   is the phone filter sheet's white "Show jobs" (`glow` fill, `bg` text), the one action that ends the sheet.
-  Never add a second filled button, and never fill one with a hue.
+  Never add a second filled button, and never fill one with a hue. The job detail's actions (Open posting, Save,
+  Hide) are all outline, in the panel and in the sheet.
 - **Fit signal colours.** Green = strong fit (score 70+). Red = weak fit (under 40) or needs review (no score).
   40-69 stays white. Colour is never the only cue: blips also differ by size and brightness (better fit = larger,
   brighter, closer to the centre), and weak/unscored blips are hollow rings while scored ones are filled dots.
   The fit score is always also shown as a number.
 - **Status without color.** Saved/hidden/applied use icons + text, never hue. The status filter is plain mono
-  text options; per-card status marking is not built yet and holds to this when it is.
+  text options. Cards mark status in the mono meta row with a 14px line icon + lowercase word in `text`: an
+  outline bookmark + "saved", an eye-off + "hidden" (seen and new carry no mark). In the detail, a pressed Save
+  shows as a `glow` border and a filled bookmark, labelled "Saved"; Hide flips to "Unhide". Brightness and the
+  icon carry the state, never a hue.
 
 ## Tokens
 ```css
@@ -199,6 +236,11 @@ The search is the "radar": you're one person scanning a huge field and the right
 - **Filter legend:** Inter 600, 13px, `text-dim` (Seniority, Workplace, Status, Minimum fit, Minimum salary).
 - **Button:** Inter 500, 14px, line-height 1.
 - **Empty-state title:** Inter 600, 17px / 1.3, `text` ("No jobs match").
+- **Detail title:** Inter 600, 24px / 1.25 (21px up to 520px), balanced wrap. The detail's "Description" heading
+  uses the section-heading style; the "Why it fits" label is Inter 600 13px `text`; the sheet header's "Job" is the
+  section heading in `text-dim`.
+- **Description:** Inter 400, 15px / 1.6, max 65ch, `text`. Rendered as the server's normalized plain text with
+  line breaks kept (`white-space: pre-line`); no HTML from the posting is ever rendered.
 - **Body:** Inter 400, 16px / 1.5.
 - **Data:** JetBrains Mono 400, 13px / 1.4, `text-dim` (salary, date, tags, filter toggles, salary field, slider
   value, "Clear filters" link). Hero hints and the `page n` labels 12px. Radar labels 10px.
@@ -213,7 +255,15 @@ The search is the "radar": you're one person scanning a huge field and the right
   48px apart. The "Filters" button is hidden.
 - 25 jobs per page. A pager closes the list 24px below the last card: Previous, `page n`, Next, spread across the
   column. The API has no total, so Next is disabled on a short page. Changing page scrolls back to the head row.
-- Filter state and page live in the URL query string (`history.replaceState`), so any view is linkable.
+- Filter state, page and the open job (`job`) live in the URL query string (`history.replaceState`), so any view
+  is linkable.
+- Job open, 1200px and up: three columns, the 216px filter sidebar, the list and a 480px detail panel, 32px
+  apart, page max 1520px. The panel is sticky 24px from the top, at most the viewport height minus 48px, and
+  its body scrolls inside it. From 861px to 1199px the open job does not dock; it opens as the sheet.
+- Job open, below 1200px: a full-screen sheet (native `<dialog>`, `surface`, no radius, no backdrop visible).
+  A header row ("Job" + close), the scrolling body, and the actions pinned at the bottom between a `line` hairline
+  and the edge: a two-column grid, "Open posting" full width over Save and Hide, all 44px.
+- Detail body: 24px padding, 20px between blocks (18px sides, 20px top on phones up to 520px).
 - Cards: 24px padding (18px on phones); title and meta on the left, fit ring top-right (from 640px a column
   spanning the card; below it an absolutely placed 44px ring with the numeral beside it).
 
@@ -233,8 +283,9 @@ The search is the "radar": you're one person scanning a huge field and the right
   - The top 3 are labelled `Company score` in mono.
   - The radar keeps the unfiltered top 100 as its field. When any filter is set (the hero search is the `q`
     filter), blips missing from the server's filtered result (first 100) dim to 15% instead of disappearing,
-    and the count line reads `n of N match`. Matches and jobs reach the draw loop through refs, so filter
-    changes never restart the sweep.
+    and the count line reads `n of N match`. Hidden jobs dim the same way, to 15% in place: the field never
+    loses a dot. Matches, hidden ids and jobs reach the draw loop through refs, so filter and status changes
+    never restart the sweep.
 - **Search over the radar:** the search field sits over the lower radar, followed by a mono status line
   (`Scanning…`, `N jobs on the radar`, or the error), a one-line reading hint ("Each dot is a job. Closer and
   brighter means a better fit."), and a legend: a filled green dot "strong fit, 70+" and a hollow red ring
@@ -243,7 +294,8 @@ The search is the "radar": you're one person scanning a huge field and the right
 - **Fit ring:** five concentric dotted rings, 60px. Lit rings = `ceil(score / 20)`; lit dots take the score's
   band colour and shimmer gently, unlit dots are `line-strong`. On cards the score is always printed in Doto:
   beneath a 60px ring from 640px up, beside a 44px ring below 640px. The compact 28px variant (no numeral) is the
-  minimum-fit slider's readout; the slider's mono value prints the number next to it.
+  minimum-fit slider's readout; the slider's mono value prints the number next to it. The stacked variant keeps
+  the 60px ring with the numeral beneath at every width; it leads the detail's "Why it fits" box.
   Still to build from the original direction: the dotted ring as loading spinner.
 - **Empty radar:** when filters return nothing, a hairline-bordered panel (64px vertical padding) holds a 120px
   dotted five-ring radar with a white dot sweep turning once every 7s (still under reduced motion), "No jobs
@@ -260,9 +312,27 @@ The search is the "radar": you're one person scanning a huge field and the right
   with a `line-strong` top hairline over a 70% black backdrop. Header row (title + 36px hairline close button),
   the same filter controls scrolling between hairlines, and the full-width 44px white "Show jobs" button, which
   only closes the sheet. 18px side padding throughout.
+- **Job card as target:** the title is a button whose hit area stretches over the whole card. The focus ring is
+  drawn on the card (1px `glow`, 2px offset), not the title. The open job's card takes a `glow` border.
+- **Job detail:** the panel is a `surface` box with a `line-strong` hairline and 2px radius; the sheet fills
+  the screen. In the panel, the action bar sits on top (Open posting, Save, Hide, then a 36px icon-only close at
+  the far right), split from the body by a `line` hairline. Body order: title; company · location in `text-dim`;
+  the mono meta row (workplace and seniority chips, salary or "Salary not listed", "posted" date); the
+  "Why it fits" box (`line` hairline, 16px padding, stacked fit ring left, label and `fit_reason` in 15px
+  `text-dim` right, "No fit explanation yet." when empty); tags in mono; then "Description". Loading and failure
+  are one dim line ("Loading job…", "Could not load this job.") with the actions disabled.
+- **Status message:** a failed status change shows "Couldn't save this job. Your change was undone." directly
+  under the action bar (the sheet: under its header): `surface-2`, `line-strong` hairline, 2px radius, a 14px
+  line circle-i icon, Inter 14px `text`, `role="status"`, gone after 5s. No hue: weight and the boxed surface
+  carry it. Status changes apply at once and roll back on failure.
 - **Buttons:** 36px outline buttons: transparent, `line-strong` hairline, Inter 500 14px `text`; border turns
-  `glow` on hover; disabled drops to `line` border and `text-faint`. Icons are 16px 1.5-stroke line drawings.
+  `glow` on hover; disabled drops to `line` border and `text-faint`. Icons are 16px 1.5-stroke line drawings
+  (14px inside the detail's action buttons). Pressed toggles (`aria-pressed`) take a `glow` border. In the job
+  sheet the same outline buttons grow to 44px.
 - **Hero/list break:** a flat 1px `line` hairline under the hero. (The earlier contour-divider idea was dropped.)
+- **Themed scrollbars:** every scroll surface (page, detail body, filter sheet) uses a thin scrollbar with a
+  `line-strong` thumb on a transparent track, set globally in `tokens.css`. Never a default light browser
+  scrollbar on the black.
 
 ## Motion
 - Card entrance: `rise` (fade up 14px, 0.9s, expo-out), staggered 110ms per card, capped at the sixth card.
@@ -277,7 +347,11 @@ The search is the "radar": you're one person scanning a huge field and the right
   The fit ring is `role="img"` with "Fit score N of 100" or "Fit score unavailable".
 - Filter toggles are real checkboxes and radios in fieldsets with legends; the focus outline moves to the
   visible box. The sidebar is an `aside` labelled "Filters"; the pager is a `nav` labelled "Pages"; the list
-  is `aria-busy` while loading; icon-only buttons carry labels ("Close filters", "Clear search").
+  is `aria-busy` while loading; icon-only buttons carry labels ("Close filters", "Clear search", "Close job
+  detail").
+- Job detail: the panel is an `aside` labelled "Job detail", the sheet a modal `<dialog>` with the same label;
+  both are `aria-busy` while loading. The card's open button carries `aria-expanded`; Save is `aria-pressed`.
+  Opening moves focus to the close button; Esc or close returns focus to the card's button (or the list head).
 - Respect `prefers-reduced-motion`: the radar draws one still frame. The sweep is frozen (beam at a fixed
   bearing with its static trail), stars don't drift, there is no mouse parallax, and blips are static (no
   flare as a beam passes; their glow is fixed by the frozen beam). Card fade-in and ring shimmer are off

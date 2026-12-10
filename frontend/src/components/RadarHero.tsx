@@ -21,6 +21,7 @@ function startRadar(
   jobsRef: { current: RankedJob[] },
   reduced: boolean,
   matchRef: { current: ReadonlySet<number> | null },
+  hiddenRef: { current: ReadonlySet<number> },
 ): Radar {
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
   const { width: w, height: h } = canvas.getBoundingClientRect()
@@ -81,6 +82,7 @@ function startRadar(
     hit: number
   })[] = []
   let cachedMatch: ReadonlySet<number> | null | undefined // undefined = hits stale
+  let cachedHidden: ReadonlySet<number> | undefined
   let hits: boolean[] = []
 
   // one pre-rendered glow sprite per colour, so flares cost a drawImage, not a gradient per frame
@@ -149,6 +151,7 @@ function startRadar(
     if (jobs !== cachedJobs) {
       cachedJobs = jobs
       cachedMatch = undefined
+      cachedHidden = undefined
       blips = jobs.map((j, i) => ({
         ...blipFor(j, i, R),
         fit: j.fit_score,
@@ -158,9 +161,11 @@ function startRadar(
       }))
     }
     const set = matchRef.current
-    if (set !== cachedMatch) {
+    const hid = hiddenRef.current
+    if (set !== cachedMatch || hid !== cachedHidden) {
       cachedMatch = set
-      hits = jobs.map((j) => !set || set.has(j.id))
+      cachedHidden = hid
+      hits = jobs.map((j) => (!set || set.has(j.id)) && !hid.has(j.id))
     }
 
     ctx.clearRect(0, 0, w, h)
@@ -317,16 +322,19 @@ export default function RadarHero({
   query,
   onQueryChange,
   matchIds,
+  hiddenIds,
 }: {
   jobs: RankedJob[]
   status: 'loading' | 'error' | 'ok'
   query: string
   onQueryChange: (q: string) => void
   matchIds: ReadonlySet<number> | null
+  hiddenIds: ReadonlySet<number>
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const standRef = useRef<HTMLDivElement>(null)
   const matchRef = useRef(matchIds)
+  const hiddenRef = useRef(hiddenIds)
   const radarRef = useRef<Radar>(NOOP)
   const jobsRef = useRef(jobs)
 
@@ -335,6 +343,11 @@ export default function RadarHero({
     matchRef.current = matchIds
     radarRef.current.redraw()
   }, [matchIds])
+
+  useEffect(() => {
+    hiddenRef.current = hiddenIds
+    radarRef.current.redraw()
+  }, [hiddenIds])
 
   useEffect(() => {
     jobsRef.current = jobs
@@ -350,7 +363,7 @@ export default function RadarHero({
     // Fires once on observe, then on every resize: rebuild the scene each time.
     const ro = new ResizeObserver(() => {
       radarRef.current.stop()
-      radarRef.current = startRadar(canvas, stand, jobsRef, reduced, matchRef)
+      radarRef.current = startRadar(canvas, stand, jobsRef, reduced, matchRef, hiddenRef)
     })
     ro.observe(canvas)
     return () => {

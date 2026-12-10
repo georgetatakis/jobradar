@@ -28,3 +28,9 @@ The radar keeps the unfiltered top 100 as its field and dims blips missing from 
 Empty state: 120px dotted radar with a turning sweep (still under reduced motion), "No jobs match", a hint, "Clear filters".
 Approved mock: .impeccable/mocks/job-list/list.html
 Adaptation: below 640px the job card keeps the score numeral beside the fit ring (shipped and approved with the radar page in PR #16); the mock's stacked numeral was a simplification.
+
+## Job detail extension (approved 2026-12-09)
+Clicking a card (its title is a full-card button) or Enter opens the job from GET /jobs/{id}. From 1200px up a 480px panel docks right of the list (page widens to 1520px, filters stay, selected card gets a glow border); below 1200px the same content opens as a full-screen sheet with actions pinned at the bottom. Esc and a close button close it; focus returns to the card. Open job lives in the URL as `job`, alongside filters.
+Panel: action bar (Open posting in a new tab, Save toggle, Hide toggle, all outline), title 24px, company · location, workplace/seniority chips, salary, posted date, a "Why it fits" box with the 60px fit ring and fit_reason, tags, plain-text description at 65ch.
+Status: Save toggles saved/seen, Hide toggles hidden/seen, opening a "new" job sets it to "seen" (never downgrades saved/hidden). All three are optimistic client overrides; a failed PATCH rolls back and shows "Couldn't save this job. Your change was undone." under the action bar. Cards mark saved/hidden with an icon + text, no colour. Hidden jobs leave the default list; their radar blip stays in place, dimmed to 15% like a non-match.
+Approved mock: .impeccable/mocks/job-detail/detail.html
