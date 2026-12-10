@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T00:00:00Z",
+  "generatedAt": "2026-12-09T12:00:00Z",
   "title": "Design System: JobRadar",
   "extensions": {
     "colorMeta": {
@@ -25,7 +25,9 @@
       "data": { "displayName": "Data", "purpose": "Salary, date, tags, workplace chip, filter toggles, salary field, slider value, Clear filters link." },
       "hint": { "displayName": "Hint", "purpose": "Status line, reading hint and legend over the radar (black text halo); page n labels." },
       "legend": { "displayName": "Filter Legend", "purpose": "Dim fieldset legends in the filter panel." },
-      "button": { "displayName": "Button", "purpose": "Outline buttons, the filter sheet Show jobs button." }
+      "button": { "displayName": "Button", "purpose": "Outline buttons, the filter sheet Show jobs button." },
+      "detail-title": { "displayName": "Detail Title", "purpose": "Job title at the top of the detail panel or sheet; 21px up to 520px." },
+      "description": { "displayName": "Description", "purpose": "Server-normalized plain-text job description in the detail, line breaks kept, max 65ch." }
     },
     "shadows": [
       { "name": "search-halo", "value": "0 0 0 1px var(--color-bg), 0 18px 60px -10px color-mix(in srgb, var(--color-glow) 18%, transparent)", "purpose": "The one lift in the system: a soft white halo under the search field." },
@@ -42,7 +44,9 @@
     "breakpoints": [
       { "name": "sm", "value": "640px" },
       { "name": "hero", "value": "601px" },
-      { "name": "list-wide", "value": "861px" }
+      { "name": "list-wide", "value": "861px" },
+      { "name": "detail-pad", "value": "521px" },
+      { "name": "detail-panel", "value": "1200px" }
     ]
   },
   "components": [
@@ -50,9 +54,9 @@
       "name": "Job Card",
       "kind": "card",
       "refersTo": "job-card",
-      "description": "Flat surface card: title, company and location, mono meta row, fit ring top-right.",
-      "html": "<article class=\"ds-card\"><h3 class=\"ds-card-title\">Junior Backend Engineer (Python)</h3><div class=\"ds-card-ring\"><svg width=\"60\" height=\"60\" viewBox=\"0 0 60 60\" role=\"img\" aria-label=\"Fit score 82 of 100\"><g fill=\"#7fae8f\"><circle cx=\"35.5\" cy=\"32.2\" r=\"1.15\"/><circle cx=\"30\" cy=\"35.6\" r=\"1.15\"/><circle cx=\"24.5\" cy=\"32.2\" r=\"1.15\"/><circle cx=\"26\" cy=\"25.5\" r=\"1.15\"/><circle cx=\"34\" cy=\"25.5\" r=\"1.15\"/><circle cx=\"41\" cy=\"34\" r=\"1.15\"/><circle cx=\"30\" cy=\"41.6\" r=\"1.15\"/><circle cx=\"19\" cy=\"34\" r=\"1.15\"/><circle cx=\"22\" cy=\"20\" r=\"1.15\"/><circle cx=\"38\" cy=\"20\" r=\"1.15\"/></g><g fill=\"#4a4a4a\"><circle cx=\"30\" cy=\"2\" r=\"0.8\"/><circle cx=\"58\" cy=\"30\" r=\"0.8\"/><circle cx=\"30\" cy=\"58\" r=\"0.8\"/><circle cx=\"2\" cy=\"30\" r=\"0.8\"/></g></svg><b class=\"ds-score\">82</b></div><p class=\"ds-card-sub\">Acme · Remote, US</p><p class=\"ds-card-meta\"><span class=\"ds-chip\">remote</span><span>$85,000–$105,000</span><span>Dec 3</span></p></article>",
-      "css": ".ds-card { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; row-gap: 8px; max-width: 780px; padding: 24px; background: var(--color-surface, #0b0b0b); border: 1px solid var(--color-line, #2a2a2a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 400 16px/1.5 Inter, system-ui, sans-serif; transition: border-color 0.2s; } .ds-card:hover { border-color: var(--color-line-strong, #4a4a4a); } .ds-card-title { margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600; } .ds-card-ring { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: center; gap: 6px; } .ds-score { font: 800 26px/1 Doto, 'JetBrains Mono', monospace; color: var(--color-glow, #fff); } .ds-card-sub { margin: 0; color: var(--color-text-dim, #9a9a9a); } .ds-card-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font: 400 13px/1.4 'JetBrains Mono', monospace; color: var(--color-text-dim, #9a9a9a); } .ds-chip { padding: 1px 8px; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text, #f2f2f2); text-transform: lowercase; }"
+      "description": "Flat surface card: the title is a full-card button (focus ring on the card, glow border when open), company and location, mono meta row with an icon + text status mark, fit ring top-right.",
+      "html": "<article class=\"ds-card\"><h3 class=\"ds-card-title\"><button type=\"button\" class=\"ds-card-open\">Junior Backend Engineer (Python)</button></h3><div class=\"ds-card-ring\"><svg width=\"60\" height=\"60\" viewBox=\"0 0 60 60\" role=\"img\" aria-label=\"Fit score 82 of 100\"><g fill=\"#7fae8f\"><circle cx=\"35.5\" cy=\"32.2\" r=\"1.15\"/><circle cx=\"30\" cy=\"35.6\" r=\"1.15\"/><circle cx=\"24.5\" cy=\"32.2\" r=\"1.15\"/><circle cx=\"26\" cy=\"25.5\" r=\"1.15\"/><circle cx=\"34\" cy=\"25.5\" r=\"1.15\"/><circle cx=\"41\" cy=\"34\" r=\"1.15\"/><circle cx=\"30\" cy=\"41.6\" r=\"1.15\"/><circle cx=\"19\" cy=\"34\" r=\"1.15\"/><circle cx=\"22\" cy=\"20\" r=\"1.15\"/><circle cx=\"38\" cy=\"20\" r=\"1.15\"/></g><g fill=\"#4a4a4a\"><circle cx=\"30\" cy=\"2\" r=\"0.8\"/><circle cx=\"58\" cy=\"30\" r=\"0.8\"/><circle cx=\"30\" cy=\"58\" r=\"0.8\"/><circle cx=\"2\" cy=\"30\" r=\"0.8\"/></g></svg><b class=\"ds-score\">82</b></div><p class=\"ds-card-sub\">Acme · Remote, US</p><p class=\"ds-card-meta\"><span class=\"ds-chip\">remote</span><span>$85,000–$105,000</span><span>Dec 3</span><span class=\"ds-mark\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 3h12v18l-6-4-6 4z\"/></svg>saved</span></p></article>",
+      "css": ".ds-card-open { border: 0; background: transparent; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; } .ds-card-open::after { content: ''; position: absolute; inset: 0; } .ds-card-open:focus-visible { outline: 0; } .ds-card:has(.ds-card-open:focus-visible) { outline: 1px solid var(--color-glow, #fff); outline-offset: 2px; } .ds-card:has(.ds-card-open[aria-expanded=true]) { border-color: var(--color-glow, #fff); } .ds-mark { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text, #f2f2f2); } .ds-card { position: relative; display: grid; grid-template-columns: 1fr auto; column-gap: 24px; row-gap: 8px; max-width: 780px; padding: 24px; background: var(--color-surface, #0b0b0b); border: 1px solid var(--color-line, #2a2a2a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 400 16px/1.5 Inter, system-ui, sans-serif; transition: border-color 0.2s; } .ds-card:hover { border-color: var(--color-line-strong, #4a4a4a); } .ds-card-title { margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600; } .ds-card-ring { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: center; gap: 6px; } .ds-score { font: 800 26px/1 Doto, 'JetBrains Mono', monospace; color: var(--color-glow, #fff); } .ds-card-sub { margin: 0; color: var(--color-text-dim, #9a9a9a); } .ds-card-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font: 400 13px/1.4 'JetBrains Mono', monospace; color: var(--color-text-dim, #9a9a9a); } .ds-chip { padding: 1px 8px; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text, #f2f2f2); text-transform: lowercase; }"
     },
     {
       "name": "Search Field",
@@ -77,6 +81,22 @@
       "description": "The one filled button in the system: white Show jobs closing the phone filter sheet.",
       "html": "<button class=\"ds-btn-fill\">Show jobs</button>",
       "css": ".ds-btn-fill { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 44px; background: var(--color-glow, #fff); border: 1px solid var(--color-glow, #fff); border-radius: 2px; color: var(--color-bg, #000); font: 500 14px/1 Inter, system-ui, sans-serif; cursor: pointer; } .ds-btn-fill:focus-visible { outline: 1px solid var(--color-glow, #fff); outline-offset: 2px; }"
+    },
+    {
+      "name": "Job Detail Panel",
+      "kind": "custom",
+      "refersTo": "job-detail-panel",
+      "description": "480px sticky panel docked right of the list from 1200px: outline action bar on top, then title, meta, the Why it fits box with the stacked fit ring, tags and the plain-text description. Below 1200px the same content is a full-screen sheet with 44px actions pinned at the bottom.",
+      "html": "<aside class=\"ds-detail\" aria-label=\"Job detail\"><div class=\"ds-detail-bar\"><a class=\"ds-btn\" href=\"#\">Open posting</a><button class=\"ds-btn\" aria-pressed=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 3h12v18l-6-4-6 4z\"/></svg>Saved</button><button class=\"ds-btn\">Hide</button><span style=\"flex:1\"></span><button class=\"ds-btn ds-btn-icon\" aria-label=\"Close job detail\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></button></div><div class=\"ds-detail-body\"><h1 class=\"ds-detail-title\">Junior Backend Engineer (Python)</h1><p class=\"ds-detail-sub\">Acme · Remote, US</p><div class=\"ds-why\"><b class=\"ds-score\">82</b><p><b>Why it fits</b>Python and SQL match, entry level, US remote.</p></div><h2 class=\"ds-detail-h\">Description</h2><p class=\"ds-detail-desc\">We build data tooling for finance teams.\n\nYou will write Python services and SQL.</p></div></aside>",
+      "css": ".ds-detail { display: flex; flex-direction: column; width: 480px; max-height: 560px; background: var(--color-surface, #0b0b0b); border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 400 16px/1.5 Inter, system-ui, sans-serif; } .ds-detail-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--color-line, #2a2a2a); } .ds-detail .ds-btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: transparent; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 500 14px/1 Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; } .ds-detail .ds-btn:hover, .ds-detail .ds-btn[aria-pressed=true] { border-color: var(--color-glow, #fff); } .ds-detail .ds-btn:focus-visible { outline: 1px solid var(--color-glow, #fff); outline-offset: 2px; } .ds-detail .ds-btn-icon { width: 36px; padding: 0; justify-content: center; border-color: var(--color-line, #2a2a2a); } .ds-detail-body { display: grid; gap: 20px; padding: 24px 24px 32px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--color-line-strong, #4a4a4a) transparent; } .ds-detail-title { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 600; text-wrap: balance; } .ds-detail-sub { margin: -12px 0 0; color: var(--color-text-dim, #9a9a9a); } .ds-why { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 16px; padding: 16px; border: 1px solid var(--color-line, #2a2a2a); border-radius: 2px; } .ds-why p { margin: 0; font-size: 15px; color: var(--color-text-dim, #9a9a9a); } .ds-why p b { display: block; margin-bottom: 6px; font-size: 13px; line-height: 1; font-weight: 600; color: var(--color-text, #f2f2f2); } .ds-score { font: 800 26px/1 Doto, 'JetBrains Mono', monospace; color: var(--color-glow, #fff); } .ds-detail-h { margin: 0; font-size: 15px; line-height: 1; font-weight: 600; color: var(--color-text-dim, #9a9a9a); } .ds-detail-desc { margin: -8px 0 0; max-width: 65ch; font-size: 15px; line-height: 1.6; white-space: pre-line; }"
+    },
+    {
+      "name": "Status Message",
+      "kind": "custom",
+      "refersTo": "status-message",
+      "description": "Boxed surface-2 note under the detail's action bar when a status change fails and rolls back; no hue, gone after 5s.",
+      "html": "<div class=\"ds-status-msg\" role=\"status\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v5M12 16v.5\"/></svg>Couldn't save this job. Your change was undone.</div>",
+      "css": ".ds-status-msg { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--color-surface-2, #141414); border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 400 14px/1.4 Inter, system-ui, sans-serif; }"
     },
     {
       "name": "Workplace Chip",
@@ -128,17 +148,21 @@
       "Thin lines: 1px hairlines, 2px radius, flat cards.",
       "Colour is never the only cue: distance, size, brightness, hollow vs filled, and the printed score.",
       "Doto for wordmark and score numerals, Inter for text, JetBrains Mono for data.",
-      "Hairline outline buttons; one filled white button, the phone sheet's Show jobs."
+      "Hairline outline buttons; one filled white button, the phone sheet's Show jobs.",
+      "Status is icon + text and brightness, never hue: saved and hidden marks on cards, a glow border on pressed Save.",
+      "An open job docks as a 480px panel from 1200px and is a full-screen sheet below it."
     ],
     "rules": [
       { "name": "The Dot Face Rule", "body": "Doto is the radar's voice: the wordmark and score numerals, nothing else. Never body, never headings, never buttons.", "section": "typography" },
-      { "name": "The One Filled Button Rule", "body": "Buttons are hairline outlines on transparent black. The single filled button is the phone filter sheet's white \"Show jobs\" (glow fill, bg text), the one action that ends the sheet. Never add a second filled button, and never fill one with a hue.", "section": "components" }
+      { "name": "The One Filled Button Rule", "body": "Buttons are hairline outlines on transparent black. The single filled button is the phone filter sheet's white \"Show jobs\" (glow fill, bg text), the one action that ends the sheet. Never add a second filled button, and never fill one with a hue. The job detail's actions (Open posting, Save, Hide) are all outline, in the panel and in the sheet.", "section": "components" }
     ],
     "dos": [
       "Do keep hierarchy in brightness, weight and space, not hue.",
       "Do give every fit colour a second cue: size, brightness, distance, hollow vs filled, and the number.",
       "Do keep job cards on flat surface panels; textures live behind nothing readable.",
-      "Do draw one still radar frame under prefers-reduced-motion."
+      "Do draw one still radar frame under prefers-reduced-motion.",
+      "Do dim non-matching and hidden blips to 15% in place; the radar field never loses a dot.",
+      "Do keep every scroll surface on the thin line-strong scrollbar from tokens.css."
     ],
     "donts": [
       "Don't put a hue on buttons, links, chips, text, borders, status or the score numeral.",
