@@ -166,7 +166,7 @@ Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
 - [x] `tokens.css` from `design/DESIGN.md` + one sample page (header, one job card, radar-ring
   fit score). **Stop for approval before building other screens.**
 - [x] Job list with filter sidebar, fit-score badge, workplace/seniority chips
-- [ ] Job detail panel, "Open posting" link, Save / Hide
+- [x] Job detail panel, "Open posting" link, Save / Hide
 - [ ] Search profiles view (read-only, matches the API)
 - [ ] Pipeline status page
 
