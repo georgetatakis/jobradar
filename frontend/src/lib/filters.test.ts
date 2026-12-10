@@ -9,6 +9,7 @@ const FULL: Filters = {
   minFit: 60,
   minSalary: 50000,
   page: 3,
+  job: 42,
 }
 
 describe('parseFilters', () => {
@@ -59,6 +60,14 @@ describe('parseFilters', () => {
     expect(parseFilters('page=4').page).toBe(4)
   })
 
+  it('reads a valid job', () => {
+    expect(parseFilters('job=7').job).toBe(7)
+  })
+
+  it.each([['job=0'], ['job=-1'], ['job=1.5'], ['job=x'], ['job=']])('bad job %j -> null', (qs) => {
+    expect(parseFilters(qs).job).toBeNull()
+  })
+
   it('trims q and cuts it to 200 chars', () => {
     expect(parseFilters('q=%20%20sql%20%20').q).toBe('sql')
     expect(parseFilters(`q=${'a'.repeat(300)}`).q).toHaveLength(200)
@@ -99,6 +108,7 @@ describe('toApiSearch', () => {
     expect(p.get('min_fit')).toBe('60')
     expect(p.get('min_salary')).toBe('50000')
     expect(p.has('page')).toBe(false)
+    expect(p.has('job')).toBe(false)
   })
 })
 
@@ -124,6 +134,7 @@ describe('activeCount', () => {
   it('is 0 for defaults and ignores page', () => {
     expect(activeCount(EMPTY_FILTERS)).toBe(0)
     expect(activeCount({ ...EMPTY_FILTERS, page: 5 })).toBe(0)
+    expect(activeCount({ ...EMPTY_FILTERS, job: 9 })).toBe(0)
   })
 
   it('counts groups, not values', () => {

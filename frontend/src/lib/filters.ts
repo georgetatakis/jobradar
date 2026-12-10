@@ -21,6 +21,7 @@ export interface Filters {
   minFit: number | null
   minSalary: number | null
   page: number
+  job: number | null // open job in the detail panel; URL only, not an API filter
 }
 
 export const EMPTY_FILTERS: Filters = {
@@ -31,6 +32,7 @@ export const EMPTY_FILTERS: Filters = {
   minFit: null,
   minSalary: null,
   page: 1,
+  job: null,
 }
 
 const pick = <T extends string>(all: readonly T[], got: string[]) => all.filter((v) => got.includes(v))
@@ -53,6 +55,7 @@ export function parseFilters(search: string): Filters {
     minFit: whole(p.get('min_fit'), 100),
     minSalary: whole(p.get('min_salary'), Number.MAX_SAFE_INTEGER),
     page: whole(p.get('page'), Number.MAX_SAFE_INTEGER) ?? 1,
+    job: whole(p.get('job'), Number.MAX_SAFE_INTEGER),
   }
 }
 
@@ -70,6 +73,7 @@ function filterParams(f: Filters) {
 export function toUrlSearch(f: Filters): string {
   const p = filterParams(f)
   if (f.page > 1) p.set('page', String(f.page))
+  if (f.job !== null) p.set('job', String(f.job))
   const s = p.toString()
   return s ? `?${s}` : ''
 }
