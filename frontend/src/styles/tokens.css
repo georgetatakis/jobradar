@@ -36,6 +36,11 @@ body {
   background: var(--color-glow);
   color: var(--color-bg);
 }
+html,
+* {
+  scrollbar-color: var(--color-line-strong) transparent;
+  scrollbar-width: thin;
+}
 :focus-visible {
   outline: 1px solid var(--color-glow);
   outline-offset: 2px;
