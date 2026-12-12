@@ -3,6 +3,8 @@ import type { components } from './api/schema'
 import EmptyRadar from './components/EmptyRadar'
 import FilterPanel from './components/FilterPanel'
 import JobCard from './components/JobCard'
+import Nav from './components/Nav'
+import StaleBadge from './components/StaleBadge'
 import JobDetail from './components/JobDetail'
 import RadarHero from './components/RadarHero'
 import { EMPTY_FILTERS, PAGE_SIZE, activeCount, parseFilters, toApiSearch, toUrlSearch, type Filters } from './lib/filters'
@@ -217,6 +219,7 @@ export default function App() {
         onQueryChange={(q) => update({ ...filters, q, page: 1 })}
         matchIds={matchIds}
         hiddenIds={hiddenIds}
+        nav={<Nav health={<StaleBadge />} />}
       />
       <main
         className={`mx-auto max-w-[780px] px-4 pt-[72px] pb-[120px] min-[861px]:grid min-[861px]:items-start ${

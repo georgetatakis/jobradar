@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { components } from '../api/schema'
 import { blipFor, type FitBand } from '../lib/fit'
 
@@ -323,6 +323,7 @@ export default function RadarHero({
   onQueryChange,
   matchIds,
   hiddenIds,
+  nav,
 }: {
   jobs: RankedJob[]
   status: 'loading' | 'error' | 'ok'
@@ -330,6 +331,7 @@ export default function RadarHero({
   onQueryChange: (q: string) => void
   matchIds: ReadonlySet<number> | null
   hiddenIds: ReadonlySet<number>
+  nav?: ReactNode
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const standRef = useRef<HTMLDivElement>(null)
@@ -380,6 +382,7 @@ export default function RadarHero({
           JobRadar
         </span>
       </div>
+      {nav && <div className="absolute top-[19px] right-4 left-40 flex justify-end min-[721px]:right-6">{nav}</div>}
       <div
         ref={standRef}
         className="absolute left-1/2 flex w-[calc(100%-32px)] -translate-x-1/2 flex-col items-center gap-3"

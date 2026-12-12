@@ -39,14 +39,15 @@
       { "name": "rise", "value": "rise 0.9s var(--ease-out-expo) both, 110ms stagger capped at the sixth card", "purpose": "Card fade-up 14px on load. Off under reduced motion." },
       { "name": "shimmer", "value": "shimmer 2.4s ease-in-out infinite, staggered", "purpose": "Lit fit-ring dots breathe to 0.35 opacity. Off under reduced motion." },
       { "name": "radar-sweep", "value": "7000ms per turn, 1.3rad trail, blip flare decay 1400ms", "purpose": "Radar beam, particle wedge and blip flare. Frozen to one still frame under reduced motion: no drift, no parallax, static blips." },
-      { "name": "empty-sweep", "value": "spin 7s linear infinite", "purpose": "Dot sweep on the empty-state radar. Still under reduced motion." }
+      { "name": "dot-radar-sweep", "value": "spin 7s linear infinite", "purpose": "Sweep on the shared dot radar (empty state, health box). Still under reduced motion; stopped and dimmed to 35% when the worker is stale." }
     ],
     "breakpoints": [
       { "name": "sm", "value": "640px" },
       { "name": "hero", "value": "601px" },
       { "name": "list-wide", "value": "861px" },
       { "name": "detail-pad", "value": "521px" },
-      { "name": "detail-panel", "value": "1200px" }
+      { "name": "detail-panel", "value": "1200px" },
+      { "name": "status", "value": "721px" }
     ]
   },
   "components": [
@@ -131,6 +132,30 @@
       "css": ".ds-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 0; padding: 12px; background: #000; font: 400 12px/1.4 'JetBrains Mono', monospace; color: var(--color-text-dim, #9a9a9a); } .ds-legend span { display: inline-flex; align-items: center; gap: 6px; }"
     },
     {
+      "name": "Main Nav",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Home, Pipeline, Profiles: dim text links with a 5px round marker, filled white on the current page (underline instead up to 720px). The Worker stale outline link leads it on Home only when stale.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-stale\" href=\"#\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 3 2 20h20z\"/><path d=\"M12 10v4M12 17v.5\"/></svg>Worker stale</a><a class=\"ds-nav-link\" href=\"#\"><i></i>Home</a><a class=\"ds-nav-link\" href=\"#\" aria-current=\"page\"><i></i>Pipeline</a><a class=\"ds-nav-link\" href=\"#\"><i></i>Profiles</a></nav>",
+      "css": ".ds-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; } .ds-nav-link { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: 2px; color: var(--color-text-dim, #9a9a9a); font: 500 14px/1 Inter, system-ui, sans-serif; text-decoration: none; } .ds-nav-link:hover, .ds-nav-link[aria-current=page] { color: var(--color-text, #f2f2f2); } .ds-nav-link i { width: 5px; height: 5px; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 50%; } .ds-nav-link[aria-current=page] i { border-color: var(--color-glow, #fff); background: var(--color-glow, #fff); } .ds-nav-link:focus-visible, .ds-stale:focus-visible { outline: 1px solid var(--color-glow, #fff); outline-offset: 2px; } .ds-stale { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--color-line-strong, #4a4a4a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 500 13px/1 Inter, system-ui, sans-serif; text-decoration: none; } .ds-stale:hover { border-color: var(--color-glow, #fff); }"
+    },
+    {
+      "name": "Health Box",
+      "kind": "custom",
+      "refersTo": "health-box",
+      "description": "Pipeline worker health: dot radar, headline, last successful run, note. Stale: glow border, role=alert, warning icon, stopped dimmed sweep. Never a hue.",
+      "html": "<section class=\"ds-health ds-health-stale\" role=\"alert\"><svg width=\"120\" height=\"120\" viewBox=\"0 0 120 120\" aria-hidden=\"true\"><g fill=\"#4a4a4a\"><circle cx=\"71.2\" cy=\"60\" r=\".8\"/><circle cx=\"60\" cy=\"71.2\" r=\".8\"/><circle cx=\"48.8\" cy=\"60\" r=\".8\"/><circle cx=\"60\" cy=\"48.8\" r=\".8\"/><circle cx=\"116\" cy=\"60\" r=\".8\"/><circle cx=\"60\" cy=\"116\" r=\".8\"/><circle cx=\"4\" cy=\"60\" r=\".8\"/><circle cx=\"60\" cy=\"4\" r=\".8\"/></g><g fill=\"#fff\" opacity=\".35\"><circle cx=\"70\" cy=\"60\" r=\".9\"/><circle cx=\"80\" cy=\"60\" r=\".9\"/><circle cx=\"90\" cy=\"60\" r=\".9\"/><circle cx=\"100\" cy=\"60\" r=\".9\"/><circle cx=\"110\" cy=\"60\" r=\".9\"/></g><circle cx=\"60\" cy=\"60\" r=\"1.6\" fill=\"#fff\"/></svg><div><p class=\"ds-health-h\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 3 2 20h20z\"/><path d=\"M12 10v4M12 17v.5\"/></svg>No successful run in 9 h</p><p class=\"ds-health-meta\">last successful run <b>Dec 9, 04:20</b> · greenhouse</p><p class=\"ds-health-note\">The worker should run every 6 hours. Check the desktop is awake and the worker is up: <code>docker compose ps worker</code></p></div></section>",
+      "css": ".ds-health { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 28px; padding: 28px; background: var(--color-surface, #0b0b0b); border: 1px solid var(--color-line, #2a2a2a); border-radius: 2px; color: var(--color-text, #f2f2f2); font: 400 16px/1.5 Inter, system-ui, sans-serif; } .ds-health-stale { border-color: var(--color-glow, #fff); } .ds-health p { margin: 0; } .ds-health-h { display: flex; align-items: center; gap: 10px; font-size: 19px; line-height: 1.3; font-weight: 600; } .ds-health-meta { margin-top: 8px !important; font: 400 13px/1.4 'JetBrains Mono', monospace; color: var(--color-text-dim, #9a9a9a); } .ds-health-meta b { font-weight: 400; color: var(--color-text, #f2f2f2); } .ds-health-note { margin-top: 10px !important; max-width: 60ch; font-size: 15px; color: var(--color-text-dim, #9a9a9a); } .ds-health code { padding: 2px 6px; background: var(--color-surface-2, #141414); border: 1px solid var(--color-line, #2a2a2a); border-radius: 2px; font: 400 13px/1 'JetBrains Mono', monospace; color: var(--color-text, #f2f2f2); }"
+    },
+    {
+      "name": "Run Status",
+      "kind": "chip",
+      "refersTo": "run-status",
+      "description": "Pipeline run status as a 14px line icon + mono word in text: check, half-filled, x with bold word, dashed clock. Never a hue.",
+      "html": "<span class=\"ds-run\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12.5 2.7 2.7L16 9.8\"/></svg>success</span> <span class=\"ds-run\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3a9 9 0 0 1 0 18z\" fill=\"currentColor\" stroke=\"none\"/></svg>partial</span> <span class=\"ds-run ds-run-failed\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m9 9 6 6M15 9l-6 6\"/></svg>failed</span> <span class=\"ds-run\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\" stroke-dasharray=\"1.5 3\"/><path d=\"M12 7v5l3 2\"/></svg>running</span>",
+      "css": ".ds-run { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; white-space: nowrap; color: var(--color-text, #f2f2f2); font: 400 13px/1.4 'JetBrains Mono', monospace; } .ds-run-failed { font-weight: 700; }"
+    },
+    {
       "name": "Wordmark",
       "kind": "nav",
       "description": "Doto dot-matrix wordmark, top-left of the hero.",
@@ -150,7 +175,8 @@
       "Doto for wordmark and score numerals, Inter for text, JetBrains Mono for data.",
       "Hairline outline buttons; one filled white button, the phone sheet's Show jobs.",
       "Status is icon + text and brightness, never hue: saved and hidden marks on cards, a glow border on pressed Save.",
-      "An open job docks as a 480px panel from 1200px and is a full-screen sheet below it."
+      "An open job docks as a 480px panel from 1200px and is a full-screen sheet below it.",
+      "Run status and worker health are icon + word and brightness, never hue: a stale worker gets a glow border, not red."
     ],
     "rules": [
       { "name": "The Dot Face Rule", "body": "Doto is the radar's voice: the wordmark and score numerals, nothing else. Never body, never headings, never buttons.", "section": "typography" },
@@ -162,12 +188,14 @@
       "Do keep job cards on flat surface panels; textures live behind nothing readable.",
       "Do draw one still radar frame under prefers-reduced-motion.",
       "Do dim non-matching and hidden blips to 15% in place; the radar field never loses a dot.",
-      "Do keep every scroll surface on the thin line-strong scrollbar from tokens.css."
+      "Do keep every scroll surface on the thin line-strong scrollbar from tokens.css.",
+      "Do mark pipeline run status and profile state with a 14px line icon + the word in text."
     ],
     "donts": [
       "Don't put a hue on buttons, links, chips, text, borders, status or the score numeral.",
       "Don't use heavy shadows or gradients on UI chrome.",
-      "Don't fill the screen."
+      "Don't fill the screen.",
+      "Don't use the fit colours for worker health, run status or errors."
     ]
   }
 }

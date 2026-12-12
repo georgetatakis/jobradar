@@ -1,0 +1,21 @@
+import { useEffect } from 'react'
+import App from './App'
+import PipelinePage from './pages/PipelinePage'
+import ProfilesPage from './pages/ProfilesPage'
+import { usePage, type Page } from './lib/nav'
+
+const TITLES: Record<Page, string> = {
+  home: 'JobRadar',
+  pipeline: 'Pipeline · JobRadar',
+  profiles: 'Search profiles · JobRadar',
+}
+
+export default function Root() {
+  const page = usePage()
+  useEffect(() => {
+    document.title = TITLES[page]
+  }, [page])
+  if (page === 'pipeline') return <PipelinePage />
+  if (page === 'profiles') return <ProfilesPage />
+  return <App />
+}

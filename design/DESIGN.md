@@ -85,6 +85,11 @@ spacing:
   detail-panel: "480px"
   detail-gap: "32px"
   page-max-detail: "1520px"
+  page-top: "56px"
+  page-top-mobile: "32px"
+  section-gap: "48px"
+  section-gap-mobile: "40px"
+  profile-term: "160px"
 components:
   job-card:
     backgroundColor: "{colors.surface}"
@@ -163,6 +168,42 @@ components:
     textColor: "{colors.text}"
     rounded: "{rounded.base}"
     padding: "10px 12px"
+  top-bar:
+    backgroundColor: "{colors.bg}"
+    height: "64px"
+    padding: "0 24px"
+  nav-link:
+    textColor: "{colors.text-dim}"
+    typography: "{typography.button}"
+    rounded: "{rounded.base}"
+    height: "32px"
+    padding: "0 10px"
+  nav-link-current:
+    textColor: "{colors.text}"
+  stale-badge:
+    textColor: "{colors.text}"
+    rounded: "{rounded.base}"
+    height: "32px"
+    padding: "0 10px"
+  health-box:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.base}"
+    padding: "28px"
+  health-box-mobile:
+    padding: "20px 18px"
+  run-status:
+    textColor: "{colors.text}"
+    typography: "{typography.data}"
+  profile-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.base}"
+    padding: "24px"
+  dot-radar:
+    size: "120px"
+  dot-radar-phone:
+    size: "72px"
 ---
 
 # JobRadar design direction
@@ -203,6 +244,13 @@ The search is the "radar": you're one person scanning a huge field and the right
   outline bookmark + "saved", an eye-off + "hidden" (seen and new carry no mark). In the detail, a pressed Save
   shows as a `glow` border and a filled bookmark, labelled "Saved"; Hide flips to "Unhide". Brightness and the
   icon carry the state, never a hue.
+- **Run status without color.** Pipeline run status is a 14px 1.5-stroke line icon + the lowercase word in mono
+  13px `text`: success = circle with a check, partial = circle half filled, failed = circle with an x and the
+  word in bold, running = dashed circle with clock hands. Profile state is the same pattern (check "active",
+  x "paused"). The shape and weight carry the state, never a hue.
+- **Alarm by brightness.** A stale worker is never red: the fit colours stay on fit. Stale shows as a `glow`
+  border on the health box, a line warning triangle, a stopped and dimmed sweep, and plain words saying what
+  to check. On Home it is one outline "Worker stale" link in the nav, shown only when stale.
 
 ## Tokens
 ```css
@@ -244,6 +292,15 @@ The search is the "radar": you're one person scanning a huge field and the right
 - **Body:** Inter 400, 16px / 1.5.
 - **Data:** JetBrains Mono 400, 13px / 1.4, `text-dim` (salary, date, tags, filter toggles, salary field, slider
   value, "Clear filters" link). Hero hints and the `page n` labels 12px. Radar labels 10px.
+- **Page title (Pipeline, Search profiles):** the detail-title style, Inter 600 24px / 1.25, `text`, with a 16px
+  `text-dim` lede (max 65ch) 8px below. Section headings on these pages use the section-heading style
+  ("Latest run per source", "Recent runs"), 12px above their content.
+- **Nav link:** Inter 500, 14px (13px up to 720px), line-height 1. The top-bar wordmark is the hero's (22px), 19px
+  up to 720px.
+- **Health headline:** the card-title style, Inter 600 19px / 1.3, led by a 20px line icon. Profile names use the
+  same size and weight in JetBrains Mono (they are config keys).
+- **Table head and definition terms:** Inter 600 13px `text-dim` (the filter-legend style). Run counts and
+  times are data mono 13px with tabular figures; the run source is Inter 500 14px `text`.
 - **The Dot Face Rule.** Doto is the radar's voice: the wordmark and score numerals, nothing else. Never body,
   never headings, never buttons.
 
@@ -266,6 +323,13 @@ The search is the "radar": you're one person scanning a huge field and the right
 - Detail body: 24px padding, 20px between blocks (18px sides, 20px top on phones up to 520px).
 - Cards: 24px padding (18px on phones); title and meta on the left, fit ring top-right (from 640px a column
   spanning the card; below it an absolutely placed 44px ring with the numeral beside it).
+- Pages: three, `/` (Home), `/pipeline`, `/profiles`. No router: links call `history.pushState`, a `popstate`
+  listener picks the page, and the view scrolls to the top. The Home link restores the last Home query string
+  (filters, page, open job). Document titles: "JobRadar", "Pipeline · JobRadar", "Search profiles · JobRadar".
+- Status pages (Pipeline, Search profiles): a 64px top bar (wordmark left, nav right, `line` hairline under it,
+  24px sides, 16px up to 720px), then one column, max 1060px, 56px above (32px up to 720px), 120px below (96px),
+  48px between sections (40px). No hero and no radar canvas: these pages are data.
+- The status pages and the nav switch at 720/721px: 721px and up is the wide layout, 720px and below the narrow.
 
 ## Signature elements
 - **Radar hero:** the home header is a canvas radar made of dots. Five dotted rings tilted back in 3D
@@ -291,14 +355,54 @@ The search is the "radar": you're one person scanning a huge field and the right
   brighter means a better fit."), and a legend: a filled green dot "strong fit, 70+" and a hollow red ring
   "weak or unscored". Once there is a query, a 24px clear button (14px hairline ×, `text-dim`, `text` on hover)
   sits at the field's right end; the native search cancel button is hidden.
+- **Main nav:** a `nav` labelled "Main" with Home, Pipeline, Profiles. On Home it floats in the hero's top-right
+  (19px from the top, 24px from the edge, 16px up to 720px), level with the wordmark; on the status pages it sits
+  in the top bar. Links are 32px tall, no border, `text-dim`, `text` on hover. From 721px each link is led by a
+  5px round marker: `line-strong` ring, filled `glow` on the current page. Up to 720px the markers go and the
+  current link is underlined (6px offset) instead. The current link carries `aria-current="page"`.
+- **Worker stale link:** on Home only, before the nav links, shown only when the worker is stale (it renders
+  nothing while loading, when healthy, or when the fetch fails). A 32px outline link (`line-strong` border,
+  `glow` on hover), a 14px warning triangle and "Worker stale" in Inter 500 13px `text`; it opens Pipeline.
+  On phones the nav links wrap under it.
+- **Health rule:** the last success is the latest finished run with status success or partial. The worker runs
+  every 6 hours; it is stale when there is no last success or it finished more than 7 hours ago. Home and
+  Pipeline read the same 30 runs and the same rule.
+- **Health box (Pipeline):** a `surface` box, `line` hairline, 2px radius, 28px padding (20px / 18px up to 720px):
+  the 120px dot radar left (72px and stacked above the text up to 720px), then the headline, a mono `text-dim`
+  line with the last successful run (time in `text`) and its source, and a 15px `text-dim` note (max 60ch).
+  Healthy: circle-check icon, "Worker healthy", the sweep turning. Stale: the border turns `glow`, the box is
+  `role="alert"`, a warning triangle, "No successful run in 9 h" (or "No successful run yet"), the sweep stops
+  and dims to 35%, and the note names the check as inline code (`surface-2`, `line` hairline, mono 13px `text`).
+- **Latest run per source:** one hairline strip (`line` border, 2px radius), one cell per source split by `line`
+  hairlines (columns of at least 220px from 721px, stacked rows below): source name and run status on top, then
+  mono `text-dim` lines for age · duration and fetched · new · classified, and the error count in `text` when
+  there are any.
+- **Recent runs table:** the last 30 runs, a real table in mono 13px `text-dim`: Source, Status, Started (date and
+  time, the age under it 12px `text-faint`), Duration, then Fetched, New, Classified, Errors right-aligned with
+  tabular figures. Rows split by `line` hairlines, 12px cell padding. A run with an error message gets a row
+  under it: a native `<details>` with a 12px chevron and "n errors" in `text`, opening to the message in a
+  `surface-2` hairline box (mono 12px, wrapped). A mono 12px "last n runs" closes the table. At 720px and below
+  the head is hidden and each run stacks as a three-column grid: source and status, started and duration, then
+  the three counts each prefixed by its word (Errors column dropped; the details row still shows the count).
+- **Profile card (Search profiles):** a `surface` box, `line` hairline, 2px radius, 24px padding (18px up to
+  720px), one per profile, read-only. Header: the mono profile name and the active/paused mark, `line` hairline
+  under it. Then a definition list, 160px terms beside values from 721px, stacked below: "Title has any of · n"
+  and "Skips titles with · n" as mono chips (include: `line-strong` border, `text`; exclude: `line` border,
+  `text-dim`), Regions, Experience asked, then Seniority, Workplace and Minimum salary with their values in
+  `text-dim` and the note "not applied by the prefilter yet" in 12px `text-dim` under each. Counts and the
+  closing "synced" date are `text-faint`, non-essential meta.
 - **Fit ring:** five concentric dotted rings, 60px. Lit rings = `ceil(score / 20)`; lit dots take the score's
   band colour and shimmer gently, unlit dots are `line-strong`. On cards the score is always printed in Doto:
   beneath a 60px ring from 640px up, beside a 44px ring below 640px. The compact 28px variant (no numeral) is the
   minimum-fit slider's readout; the slider's mono value prints the number next to it. The stacked variant keeps
   the 60px ring with the numeral beneath at every width; it leads the detail's "Why it fits" box.
-  Still to build from the original direction: the dotted ring as loading spinner.
-- **Empty radar:** when filters return nothing, a hairline-bordered panel (64px vertical padding) holds a 120px
-  dotted five-ring radar with a white dot sweep turning once every 7s (still under reduced motion), "No jobs
+  Still to build from the original direction: the dotted ring as loading spinner. (The dot radar below is an
+  illustration for empty and health states, not a spinner.)
+- **Dot radar:** the shared small radar: 120px, five dotted rings in `line-strong`, a `glow` centre dot and a
+  16-dot white sweep turning once every 7s (still under reduced motion). A `still` variant stops the sweep and
+  dims it to 35%; the stale health box uses it. It is decorative (`aria-hidden`).
+- **Empty radar:** when filters return nothing, a hairline-bordered panel (64px vertical padding) holds the
+  dot radar, "No jobs
   match", a dim hint, and an outline "Clear filters" button. With no filters and no jobs, a plain dim line
   instead ("No jobs yet. The next scan will fill the radar.").
 - **Filter controls:** seniority and workplace are multi-select toggles; status is a single choice (any, new,
@@ -336,7 +440,7 @@ The search is the "radar": you're one person scanning a huge field and the right
 
 ## Motion
 - Card entrance: `rise` (fade up 14px, 0.9s, expo-out), staggered 110ms per card, capped at the sixth card.
-- Empty radar: dot sweep turns once every 7s, linear.
+- Dot radar (empty state, health box): sweep turns once every 7s, linear; stopped when stale.
 - Fit ring: lit dots shimmer (opacity to 0.35 and back, 2.4s, staggered around the ring).
 - Radar: 7s sweep, beam flare on blips, star drift, mouse parallax. All on one requestAnimationFrame loop.
 
@@ -357,3 +461,8 @@ The search is the "radar": you're one person scanning a huge field and the right
   flare as a beam passes; their glow is fixed by the frozen beam). Card fade-in and ring shimmer are off
   (all CSS animations and transitions disabled), and the empty radar's sweep stands still. Filters still dim
   non-matching blips, redrawn when the match set changes.
+- Status pages: the nav is a `nav` labelled "Main" with `aria-current="page"` on the current link. Each page
+  has one `h1`; sections are labelled by their headings. The stale health box is `role="alert"`. Run status and
+  profile state are always a word, never only an icon. The runs table keeps real table semantics from 721px;
+  stacked, each count carries its word. Loading and failure are one dim line ("Loading runs…", "Could not load
+  pipeline runs.", "Loading profiles…", "Could not load search profiles.").
