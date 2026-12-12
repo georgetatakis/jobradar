@@ -167,8 +167,8 @@ Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
   fit score). **Stop for approval before building other screens.**
 - [x] Job list with filter sidebar, fit-score badge, workplace/seniority chips
 - [x] Job detail panel, "Open posting" link, Save / Hide
-- [ ] Search profiles view (read-only, matches the API)
-- [ ] Pipeline status page
+- [x] Search profiles view (read-only, matches the API)
+- [x] Pipeline status page
 
 **Done when:** every screen is usable at 390px phone width.
 
@@ -188,6 +188,9 @@ Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
 - [ ] README with architecture diagram, screenshots, "why I built it"
 - [ ] Short demo video / GIF
 - [ ] Write-up of one hard problem (dedupe or LLM JSON reliability)
+
+### Backlog
+- [ ] Apply seniority, workplace and min salary from search profiles in the prefilter
 
 ## Risks
 
