@@ -57,6 +57,14 @@ export default function JobCard({
             saved
           </span>
         )}
+        {status === 'applied' && (
+          <span className={MARK}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" className="stroke-current" aria-hidden="true">
+              <path d="M21 3 10 14M21 3l-7 18-4-8-8-4z" />
+            </svg>
+            applied
+          </span>
+        )}
         {status === 'hidden' && (
           <span className={MARK}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" className="stroke-current" aria-hidden="true">

@@ -1,5 +1,5 @@
 import enum
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
@@ -7,6 +7,7 @@ from sqlalchemy import (
     VARCHAR,
     Boolean,
     CheckConstraint,
+    Date,
     Enum,
     ForeignKey,
     Index,
@@ -22,7 +23,7 @@ from sqlalchemy.dialects.mysql import (
     MEDIUMTEXT,
     TINYINT,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from jobradar.db.base import Base
 
@@ -86,6 +87,17 @@ class JobStatus(enum.StrEnum):
     SEEN = "seen"
     HIDDEN = "hidden"
     SAVED = "saved"
+    APPLIED = "applied"
+
+
+class ApplicationStatus(enum.StrEnum):
+    APPLIED = "applied"
+    SCREENING = "screening"
+    INTERVIEWING = "interviewing"
+    OFFER = "offer"
+    REJECTED = "rejected"
+    WITHDRAWN = "withdrawn"
+    GHOSTED = "ghosted"
 
 
 class RunStatus(enum.StrEnum):
@@ -262,3 +274,68 @@ class PipelineRun(Base):
     classified: Mapped[int] = mapped_column(INTEGER(unsigned=True), server_default=text("0"))
     errors: Mapped[int] = mapped_column(INTEGER(unsigned=True), server_default=text("0"))
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class Application(Base):
+    __tablename__ = "applications"
+    __table_args__ = (
+        UniqueConstraint("job_id", name="uq_applications_job"),
+        Index("ix_applications_status_applied", "status", "applied_on"),
+        Index("ix_applications_next_step_date", "next_step_date"),
+        _TABLE_OPTS,
+    )
+
+    id: Mapped[int] = mapped_column(INTEGER(unsigned=True), primary_key=True, autoincrement=True)
+    job_id: Mapped[int | None] = mapped_column(
+        BIGINT(unsigned=True),
+        ForeignKey("jobs.id", name="fk_applications_job_id_jobs", ondelete="SET NULL"),
+        nullable=True,
+    )
+    company: Mapped[str] = mapped_column(VARCHAR(200))
+    title: Mapped[str] = mapped_column(VARCHAR(300))
+    url: Mapped[str | None] = mapped_column(VARCHAR(2048), nullable=True)
+    location: Mapped[str | None] = mapped_column(VARCHAR(300), nullable=True)
+    status: Mapped[ApplicationStatus] = mapped_column(
+        _enum(ApplicationStatus, "application_status"),
+        server_default=ApplicationStatus.APPLIED.value,
+    )
+    applied_on: Mapped[date] = mapped_column(Date)
+    salary_asked: Mapped[int | None] = mapped_column(INTEGER(unsigned=True), nullable=True)
+    salary_currency: Mapped[str | None] = mapped_column(CHAR(3), nullable=True)
+    cover_letter: Mapped[str | None] = mapped_column(Text, nullable=True)
+    contact_name: Mapped[str | None] = mapped_column(VARCHAR(200), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    next_step: Mapped[str | None] = mapped_column(VARCHAR(300), nullable=True)
+    next_step_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_ts(), server_default=_NOW)
+    updated_at: Mapped[datetime] = mapped_column(_ts(), server_default=_NOW_ON_UPDATE)
+
+    events: Mapped[list["ApplicationEvent"]] = relationship(
+        order_by="ApplicationEvent.occurred_at, ApplicationEvent.id",
+        passive_deletes=True,
+    )
+
+
+class ApplicationEvent(Base):
+    __tablename__ = "application_events"
+    __table_args__ = (
+        Index("ix_application_events_app_time", "application_id", "occurred_at"),
+        _TABLE_OPTS,
+    )
+
+    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    application_id: Mapped[int] = mapped_column(
+        INTEGER(unsigned=True),
+        ForeignKey(
+            "applications.id",
+            name="fk_application_events_application_id_applications",
+            ondelete="CASCADE",
+        ),
+    )
+    from_status: Mapped[ApplicationStatus | None] = mapped_column(
+        _enum(ApplicationStatus, "application_status"), nullable=True
+    )
+    to_status: Mapped[ApplicationStatus] = mapped_column(
+        _enum(ApplicationStatus, "application_status")
+    )
+    occurred_at: Mapped[datetime] = mapped_column(_ts(), server_default=_NOW)

@@ -14,7 +14,15 @@ from jobradar.db import models  # noqa: F401  (registers tables on Base.metadata
 from jobradar.db.base import Base
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-TABLES = {"companies", "raw_postings", "jobs", "search_profiles", "pipeline_runs"}
+TABLES = {
+    "companies",
+    "raw_postings",
+    "jobs",
+    "search_profiles",
+    "pipeline_runs",
+    "applications",
+    "application_events",
+}
 
 
 @pytest.fixture(scope="module")
@@ -45,13 +53,19 @@ def test_indexes_and_constraints_match_models(migrated: Engine) -> None:
 def test_foreign_keys_restrict(migrated: Engine) -> None:
     insp = inspect(migrated)
     fks = {fk["name"]: fk for t in TABLES for fk in insp.get_foreign_keys(t)}
-    assert set(fks) == {
+    restrict = {
         "fk_raw_postings_job_id_jobs",
         "fk_jobs_raw_posting_id_raw_postings",
         "fk_jobs_company_id_companies",
         "fk_raw_postings_company_id_companies",
     }
-    assert all(fk["options"].get("ondelete") == "RESTRICT" for fk in fks.values())
+    new = {
+        "fk_applications_job_id_jobs": "SET NULL",
+        "fk_application_events_application_id_applications": "CASCADE",
+    }
+    assert set(fks) == restrict | new.keys()
+    assert all(fks[n]["options"].get("ondelete") == "RESTRICT" for n in restrict)
+    assert all(fks[n]["options"].get("ondelete") == action for n, action in new.items())
 
 
 def test_fulltext_index(migrated: Engine) -> None:
@@ -175,6 +189,18 @@ def test_downgrade_then_upgrade(alembic_cfg: Config, migrated: Engine) -> None:
     assert set(inspect(migrated).get_table_names()) == {"alembic_version"}
     command.upgrade(alembic_cfg, "head")
     assert set(inspect(migrated).get_table_names()) == TABLES | {"alembic_version"}
+
+
+def test_downgrade_maps_applied_jobs_to_seen(alembic_cfg: Config, clean: Engine) -> None:
+    with clean.begin() as conn:
+        job = _insert_job(conn, _insert_raw(conn), _insert_company(conn), status="applied")
+    command.downgrade(alembic_cfg, "a1d4e8c2b7f6")
+    try:
+        with clean.connect() as conn:
+            status = conn.execute(text("SELECT status FROM jobs WHERE id = :j"), {"j": job})
+            assert status.scalar_one() == "seen"
+    finally:
+        command.upgrade(alembic_cfg, "head")
 
 
 def test_downgrade_one_step_drops_new_columns(alembic_cfg: Config, migrated: Engine) -> None:

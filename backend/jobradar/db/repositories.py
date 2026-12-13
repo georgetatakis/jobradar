@@ -1,14 +1,19 @@
 import hashlib
 import json
+from datetime import date
 from typing import Any, cast
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import CursorResult, bindparam, func, insert, select, text, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from jobradar.config import SearchProfileConfig
 from jobradar.db.models import (
+    Application,
+    ApplicationEvent,
+    ApplicationStatus,
     AtsType,
     ClassificationStatus,
     Company,
@@ -357,3 +362,205 @@ class JobRepository:
         job.status = status
         await self._session.flush()
         return True
+
+    async def has_application(self, job_id: int) -> bool:
+        found = await self._session.scalar(
+            select(Application.id).where(Application.job_id == job_id)
+        )
+        return found is not None
+
+
+class ApplicationEventOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    from_status: ApplicationStatus | None
+    to_status: ApplicationStatus
+    occurred_at: UtcDatetime
+
+
+class ApplicationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    job_id: int | None
+    company: str
+    title: str
+    url: str | None
+    location: str | None
+    status: ApplicationStatus
+    applied_on: date
+    salary_asked: int | None
+    salary_currency: str | None
+    cover_letter: str | None
+    contact_name: str | None
+    notes: str | None
+    next_step: str | None
+    next_step_date: date | None
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
+
+
+class ApplicationDetail(ApplicationOut):
+    events: list[ApplicationEventOut]
+
+
+class ApplicationExportRow(BaseModel):
+    id: int
+    company: str
+    title: str
+    location: str | None
+    url: str | None
+    status: ApplicationStatus
+    applied_on: date
+    salary_asked: int | None
+    salary_currency: str | None
+    contact_name: str | None
+    next_step: str | None
+    next_step_date: date | None
+    source: str
+    job_id: int | None
+    last_change_at: UtcDatetime | None
+    notes: str | None
+    cover_letter: str | None
+
+
+# Answers: what does the applications export (CSV) contain? One row per application, optionally
+# filtered by status, newest application first. last_change_at is the latest status event; source
+# tells jobs found by the radar from ones added by hand. Can use ix_applications_status_applied for
+# the filter, the event lookup uses ix_application_events_app_time.
+_EXPORT_SQL = """
+    SELECT a.id, a.company, a.title, a.location, a.url, a.status, a.applied_on,
+           a.salary_asked, a.salary_currency, a.contact_name, a.next_step, a.next_step_date,
+           CASE WHEN a.job_id IS NOT NULL THEN 'jobradar' ELSE 'manual' END AS source,
+           a.job_id, MAX(e.occurred_at) AS last_change_at, a.notes, a.cover_letter
+    FROM applications a
+    LEFT JOIN application_events e ON e.application_id = a.id
+    {where}
+    GROUP BY a.id
+    ORDER BY a.applied_on DESC, a.id DESC
+"""
+
+_EDITABLE = frozenset(
+    {
+        "company",
+        "title",
+        "url",
+        "location",
+        "status",
+        "applied_on",
+        "salary_asked",
+        "salary_currency",
+        "cover_letter",
+        "contact_name",
+        "notes",
+        "next_step",
+        "next_step_date",
+    }
+)
+
+
+class ApplicationRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def create(
+        self,
+        *,
+        job_id: int | None,
+        company: str | None,
+        title: str | None,
+        url: str | None,
+        location: str | None,
+        status: ApplicationStatus,
+        applied_on: date,
+        salary_asked: int | None = None,
+        salary_currency: str | None = None,
+        cover_letter: str | None = None,
+        contact_name: str | None = None,
+        notes: str | None = None,
+        next_step: str | None = None,
+        next_step_date: date | None = None,
+    ) -> int | None:
+        """Return the new id, or None if job_id names no job. Flushes; the caller commits."""
+        if job_id is not None:
+            row = (
+                await self._session.execute(
+                    select(Job, Company.name)
+                    .join(Company, Company.id == Job.company_id)
+                    .where(Job.id == job_id)
+                )
+            ).first()
+            if row is None:
+                return None
+            job, company = row
+            title, url, location = job.title, job.url, job.location
+            job.status = JobStatus.APPLIED
+        if company is None or title is None:
+            raise ValueError("company and title are required without a job")
+        app = Application(
+            job_id=job_id,
+            company=company,
+            title=title,
+            url=url,
+            location=location,
+            status=status,
+            applied_on=applied_on,
+            salary_asked=salary_asked,
+            salary_currency=salary_currency,
+            cover_letter=cover_letter,
+            contact_name=contact_name,
+            notes=notes,
+            next_step=next_step,
+            next_step_date=next_step_date,
+        )
+        app.events.append(ApplicationEvent(from_status=None, to_status=status))
+        self._session.add(app)
+        await self._session.flush()
+        return app.id
+
+    async def get(self, app_id: int) -> ApplicationDetail | None:
+        app = await self._session.get(
+            Application, app_id, options=[selectinload(Application.events)]
+        )
+        if app is None:
+            return None
+        return ApplicationDetail(
+            **ApplicationOut.model_validate(app).model_dump(),
+            events=[ApplicationEventOut.model_validate(e) for e in app.events],
+        )
+
+    async def update(self, app_id: int, changes: dict[str, object]) -> bool:
+        """Apply changes; a status change writes one event. Flushes; the caller commits."""
+        if not changes.keys() <= _EDITABLE:
+            raise ValueError(f"not editable: {sorted(changes.keys() - _EDITABLE)}")
+        app = await self._session.get(Application, app_id)
+        if app is None:
+            return False
+        old = app.status
+        for key, value in changes.items():
+            setattr(app, key, value)
+        if app.status != old:
+            self._session.add(
+                ApplicationEvent(application_id=app.id, from_status=old, to_status=app.status)
+            )
+        await self._session.flush()
+        return True
+
+    async def export_rows(self, statuses: list[ApplicationStatus]) -> list[ApplicationExportRow]:
+        stmt = text(_EXPORT_SQL.format(where="WHERE a.status IN :statuses" if statuses else ""))
+        params: dict[str, Any] = {}
+        if statuses:
+            stmt = stmt.bindparams(bindparam("statuses", expanding=True))
+            params["statuses"] = [s.value for s in statuses]
+        rows = await self._session.execute(stmt, params)
+        return [ApplicationExportRow.model_validate(r._mapping) for r in rows]
+
+    async def list(
+        self, statuses: list[ApplicationStatus], limit: int, offset: int
+    ) -> list[ApplicationOut]:
+        stmt = select(Application).order_by(Application.applied_on.desc(), Application.id.desc())
+        if statuses:
+            stmt = stmt.where(Application.status.in_(statuses))
+        rows = await self._session.scalars(stmt.limit(limit).offset(offset))
+        return [ApplicationOut.model_validate(r) for r in rows]

@@ -51,6 +51,13 @@ describe('inList', () => {
     expect(inList(job('new'), new Map([[1, 'hidden']]), 'hidden')).toBe(true)
     expect(inList(job('new'), new Map([[1, 'hidden']]), null)).toBe(false)
   })
+
+  it('applied jobs stay in the unfiltered list and match only the applied filter', () => {
+    expect(inList(job('applied'), new Map(), null)).toBe(true)
+    expect(inList(job('applied'), new Map(), 'applied')).toBe(true)
+    expect(inList(job('applied'), new Map(), 'saved')).toBe(false)
+    expect(inList(job('saved'), new Map(), 'applied')).toBe(false)
+  })
 })
 
 describe('transitions', () => {
@@ -73,6 +80,7 @@ describe('transitions', () => {
     ['seen', null],
     ['saved', null],
     ['hidden', null],
+    ['applied', null],
   ] as const)('afterOpen(%s) = %s', (from, to) => expect(afterOpen(from)).toBe(to))
 })
 
