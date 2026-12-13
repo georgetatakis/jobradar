@@ -120,10 +120,13 @@ pipeline_runs    (id, started_at, finished_at, source, fetched, inserted,
 
 v2 adds:
 ```sql
-applications     (id, job_id FK, applied_at, status ENUM('applied','screen',
-                  'interview','offer','rejected','ghosted'), notes,
+applications     (id, job_id FK NULL UNIQUE, company, title, url, location,
+                  status ENUM('applied','screening','interviewing','offer',
+                  'rejected','withdrawn','ghosted'), applied_on, salary_asked,
+                  salary_currency, cover_letter, contact_name, notes,
                   next_step, next_step_date)
-application_events (id, application_id FK, event_type, event_date, notes)
+application_events (id, application_id FK, from_status, to_status, occurred_at)
+jobs.status      gains 'applied', set only by creating an application
 ```
 
 The "applied jobs is a different database" idea becomes a different **table** in the same
@@ -173,10 +176,10 @@ Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
 **Done when:** every screen is usable at 390px phone width.
 
 ### Phase 4 — Application tracker (v2)
-- [ ] `applications` + `application_events` tables
+- [x] `applications` + `application_events` tables
 - [ ] "Did you apply?" button on job detail → creates application
 - [ ] Tracker board (columns by status) + simple stats
-- [ ] CSV export
+- [x] CSV export
 
 ### Phase 5 — Qualification matcher + cover-letter lines (v3)
 - [ ] `profile/experience.md`: your projects and experience (pulled from the Road to SWE project)

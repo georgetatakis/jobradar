@@ -241,7 +241,8 @@ The search is the "radar": you're one person scanning a huge field and the right
   The fit score is always also shown as a number.
 - **Status without color.** Saved/hidden/applied use icons + text, never hue. The status filter is plain mono
   text options. Cards mark status in the mono meta row with a 14px line icon + lowercase word in `text`: an
-  outline bookmark + "saved", an eye-off + "hidden" (seen and new carry no mark). In the detail, a pressed Save
+  outline bookmark + "saved", an eye-off + "hidden", a paper plane + "applied" (seen and new carry no mark). An applied job's Save and Hide
+  are disabled: its status follows the application. In the detail, a pressed Save
   shows as a `glow` border and a filled bookmark, labelled "Saved"; Hide flips to "Unhide". Brightness and the
   icon carry the state, never a hue.
 - **Run status without color.** Pipeline run status is a 14px 1.5-stroke line icon + the lowercase word in mono
