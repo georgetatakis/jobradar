@@ -53,7 +53,14 @@ async def session(db_at_head: None) -> AsyncIterator[AsyncSession]:
         yield s
         await s.rollback()
         await s.execute(text("UPDATE raw_postings SET job_id = NULL"))
-        for t in ("jobs", "raw_postings", "companies", "pipeline_runs"):
+        for t in (
+            "application_events",
+            "applications",
+            "jobs",
+            "raw_postings",
+            "companies",
+            "pipeline_runs",
+        ):
             await s.execute(text(f"DELETE FROM {t}"))
         await s.commit()
     await maker.kw["bind"].dispose()
