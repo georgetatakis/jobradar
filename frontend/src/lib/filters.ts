@@ -9,7 +9,7 @@ const values = <T extends string>(r: Record<T, 0>) => Object.keys(r) as T[]
 
 export const SENIORITIES: readonly Seniority[] = values<Seniority>({ intern: 0, entry: 0, mid: 0, senior: 0, unknown: 0 })
 export const WORKPLACES: readonly WorkplaceType[] = values<WorkplaceType>({ remote: 0, hybrid: 0, onsite: 0, unknown: 0 })
-export const STATUSES: readonly JobStatus[] = values<JobStatus>({ new: 0, saved: 0, seen: 0, hidden: 0 })
+export const STATUSES: readonly JobStatus[] = values<JobStatus>({ new: 0, saved: 0, seen: 0, applied: 0, hidden: 0 })
 
 export const PAGE_SIZE = 25
 

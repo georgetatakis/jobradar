@@ -54,13 +54,13 @@ export default function JobDetail({
           Open posting
         </span>
       )}
-      <button type="button" aria-pressed={status === 'saved'} disabled={!ok} onClick={onSave} className={btn}>
+      <button type="button" aria-pressed={status === 'saved'} disabled={!ok || status === 'applied'} onClick={onSave} className={btn}>
         <svg {...SVG}>
           <path className={status === 'saved' ? 'fill-current' : ''} d="M6 3h12v18l-6-4-6 4z" />
         </svg>
         {status === 'saved' ? 'Saved' : 'Save'}
       </button>
-      <button type="button" disabled={!ok} onClick={onHide} className={btn}>
+      <button type="button" disabled={!ok || status === 'applied'} onClick={onHide} className={btn}>
         <svg {...SVG}>
           <path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.1M6.6 6.6C4.3 8.2 3 12 3 12s4 6 9 6a9 9 0 0 0 4.4-1.1" />
         </svg>
