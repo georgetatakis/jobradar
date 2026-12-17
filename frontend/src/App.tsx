@@ -95,6 +95,28 @@ export default function App() {
     [flashError],
   )
 
+  const [applying, setApplying] = useState(false)
+  const markApplied = (id: number) => {
+    setApplying(true)
+    fetch('/api/applications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ job_id: id, status: 'applied' } satisfies components['schemas']['ApplicationCreate']),
+    })
+      .then((res) => {
+        // 409: an application already exists, so the job is applied either way
+        if (!res.ok && res.status !== 409) throw new Error(`HTTP ${res.status}`)
+        setOverrides((prev) => {
+          const out = new Map(prev).set(id, 'applied')
+          overridesRef.current = out
+          return out
+        })
+        flashError(null)
+      })
+      .catch(() => flashError('Could not mark as applied. Try again.'))
+      .finally(() => setApplying(false))
+  }
+
   const openJob = (id: number) => {
     flashError(null)
     update({ ...filters, job: id })
@@ -207,6 +229,8 @@ export default function App() {
     onSave: () => openId !== null && detailStatus && setStatus(openId, afterSave(detailStatus)),
     onHide: () => openId !== null && detailStatus && setStatus(openId, afterHide(detailStatus)),
     onClose: closeJob,
+    applying,
+    onApplied: () => openId !== null && markApplied(openId),
   }
   const panelOpen = openId !== null && wide
 

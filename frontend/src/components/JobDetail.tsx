@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import type { components } from '../api/schema'
 import { salary, shortDate } from '../lib/format'
+import { onNavClick } from '../lib/nav'
 import FitRing from './FitRing'
 
 type JobStatus = components['schemas']['JobStatus']
@@ -18,6 +19,8 @@ export default function JobDetail({
   state,
   status,
   error,
+  applying,
+  onApplied,
   onSave,
   onHide,
   onClose,
@@ -27,6 +30,8 @@ export default function JobDetail({
   state: State
   status: JobStatus | null
   error: string | null
+  applying: boolean
+  onApplied: () => void
   onSave: () => void
   onHide: () => void
   onClose: () => void
@@ -37,22 +42,40 @@ export default function JobDetail({
   const sheet = variant === 'sheet'
   const btn = sheet ? `${BTN} h-11` : BTN
 
+  const plane = (
+    <svg {...SVG}>
+      <path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />
+    </svg>
+  )
+  const note = status === 'applied' && <p className="font-mono text-xs leading-[1.4] text-text-dim">status follows the application</p>
+
   const actions = (
     <>
       {job ? (
-        <a href={job.url} target="_blank" rel="noopener noreferrer" className={`${btn} ${sheet ? 'col-span-full' : ''}`}>
+        <a href={job.url} target="_blank" rel="noopener noreferrer" className={btn}>
           <svg {...SVG}>
             <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
           </svg>
           Open posting
         </a>
       ) : (
-        <span aria-disabled="true" className={`${btn} ${sheet ? 'col-span-full' : ''}`}>
+        <span aria-disabled="true" className={btn}>
           <svg {...SVG}>
             <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
           </svg>
           Open posting
         </span>
+      )}
+      {status === 'applied' ? (
+        <a href="/tracker" onClick={onNavClick} className={btn}>
+          {plane}
+          Applied · in tracker
+        </a>
+      ) : (
+        <button type="button" disabled={!ok || applying} onClick={onApplied} className={btn}>
+          {plane}
+          {applying ? 'Saving…' : 'I applied'}
+        </button>
       )}
       <button type="button" aria-pressed={status === 'saved'} disabled={!ok || status === 'applied'} onClick={onSave} className={btn}>
         <svg {...SVG}>
@@ -136,7 +159,10 @@ export default function JobDetail({
         </div>
         {toast}
         {body}
-        <div className="grid grid-cols-2 gap-2 border-t border-line px-4 pt-3 pb-4">{actions}</div>
+        <div className="grid grid-cols-2 gap-2 border-t border-line px-4 pt-3 pb-4">
+          {actions}
+          {note && <div className="col-span-full">{note}</div>}
+        </div>
       </div>
     )
   }
@@ -147,10 +173,12 @@ export default function JobDetail({
       aria-busy={state.status === 'loading'}
       className="sticky top-6 flex max-h-[calc(100vh-48px)] flex-col rounded-(--radius) border border-line-strong bg-surface"
     >
-      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-        {actions}
-        <span className="flex-1" />
-        {close}
+      <div className="border-b border-line px-4 py-3">
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap gap-2">{actions}</div>
+          <div className="flex-none">{close}</div>
+        </div>
+        {note && <div className="mt-2">{note}</div>}
       </div>
       {toast}
       {body}
