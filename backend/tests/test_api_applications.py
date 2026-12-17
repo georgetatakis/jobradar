@@ -143,8 +143,43 @@ async def test_patch_errors(session: AsyncSession, api_client: httpx.AsyncClient
     url = f"/applications/{app_id}"
     assert (await api_client.patch(url, json={"status": None})).status_code == 422
     assert (await api_client.patch(url, json={"applied_on": None})).status_code == 422
-    assert (await api_client.patch(url, json={"company": "X"})).status_code == 422
+    assert (await api_client.patch(url, json={"company": None})).status_code == 422
+    assert (await api_client.patch(url, json={"title": None})).status_code == 422
+    assert (await api_client.patch(url, json={"title": "  "})).status_code == 422
+    assert (await api_client.patch(url, json={"url": "javascript:x"})).status_code == 422
     assert (await api_client.patch("/applications/999999", json={"notes": "x"})).status_code == 404
+
+
+async def test_patch_job_fields_on_manual(
+    session: AsyncSession, api_client: httpx.AsyncClient
+) -> None:
+    app_id = (await create(api_client))["id"]
+    changes = {
+        "company": "Globex",
+        "title": "Data Engineer",
+        "url": "https://globex.io/1",
+        "location": "Lisbon",
+    }
+    r = await api_client.patch(f"/applications/{app_id}", json=changes)
+    assert r.status_code == 200
+    got = (await api_client.get(f"/applications/{app_id}")).json()
+    assert {k: got[k] for k in changes} == changes
+    r = await api_client.patch(f"/applications/{app_id}", json={"url": None, "location": None})
+    assert (r.json()["url"], r.json()["location"]) == (None, None)
+
+
+async def test_patch_job_fields_on_linked_rejected(
+    session: AsyncSession, api_client: httpx.AsyncClient
+) -> None:
+    job_id = await add_job(session)
+    app_id = (await create(api_client, job_id=job_id, company=None, title=None))["id"]
+    r = await api_client.patch(f"/applications/{app_id}", json={"title": "Hacked"})
+    assert r.status_code == 422
+    assert "come from the job" in r.json()["detail"]
+    got = (await api_client.get(f"/applications/{app_id}")).json()
+    assert got["title"] == "Backend Engineer"
+    r = await api_client.patch(f"/applications/{app_id}", json={"notes": "ok"})
+    assert r.status_code == 200
 
 
 async def test_get_one(session: AsyncSession, api_client: httpx.AsyncClient) -> None:

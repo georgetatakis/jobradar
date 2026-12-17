@@ -82,6 +82,16 @@ class ApplicationCreate(BaseModel):
 class ApplicationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    company: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+        | None
+    ) = None
+    title: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+        | None
+    ) = None
+    url: Url | None = None
+    location: Annotated[str, Field(max_length=300)] | None = None
     status: ApplicationStatus | None = None
     notes: str | None = None
     contact_name: Name | None = None
@@ -94,7 +104,7 @@ class ApplicationUpdate(BaseModel):
 
     @model_validator(mode="after")
     def _not_null(self) -> Self:
-        for f in ("status", "applied_on"):
+        for f in ("status", "applied_on", "company", "title"):
             if f in self.model_fields_set and getattr(self, f) is None:
                 raise ValueError(f"{f} cannot be null")
         return self
