@@ -10,5 +10,6 @@
         "reason": "design/DESIGN.md tokens name Inter as --font-sans; body text face on an Operate screen, Doto carries the display voice"
       }
     ]
-  }
+  },
+  "buildPath": "code"
 }
