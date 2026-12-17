@@ -4,7 +4,7 @@ from datetime import date
 from typing import Any, cast
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import CursorResult, bindparam, func, insert, select, text, update
+from sqlalchemy import CursorResult, bindparam, delete, func, insert, select, text, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -544,6 +544,25 @@ class ApplicationRepository:
             self._session.add(
                 ApplicationEvent(application_id=app.id, from_status=old, to_status=app.status)
             )
+        await self._session.flush()
+        return True
+
+    async def delete(self, app_id: int) -> bool:
+        """Delete it; the DB cascade drops its events. A linked job goes applied -> seen.
+
+        Flushes; the caller commits.
+        """
+        app = await self._session.get(Application, app_id)
+        if app is None:
+            return False
+        if app.job_id is not None:
+            await self._session.execute(
+                update(Job)
+                .where(Job.id == app.job_id, Job.status == JobStatus.APPLIED)
+                .values(status=JobStatus.SEEN)
+            )
+        # Core delete, not session.delete: the ORM would load and delete events itself.
+        await self._session.execute(delete(Application).where(Application.id == app_id))
         await self._session.flush()
         return True
 

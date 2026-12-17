@@ -84,6 +84,8 @@ export default function TrackerPage() {
     [],
   )
 
+  const remove = useCallback((id: number) => setState((s) => (s.status === 'ok' ? { status: 'ok', apps: s.apps.filter((a) => a.id !== id) } : s)), [])
+
   useEffect(() => {
     const ctrl = new AbortController()
     // shortcut: one page of 500, page through if the tracker ever holds more
@@ -158,7 +160,7 @@ export default function TrackerPage() {
       <main className="mx-auto grid max-w-[1060px] gap-10 px-4 pt-8 pb-24 min-[721px]:gap-12 min-[721px]:px-6 min-[721px]:pt-14 min-[721px]:pb-[120px]">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl leading-tight font-semibold">Tracker</h1>
+            <h1 tabIndex={-1} className="text-2xl leading-tight font-semibold">Tracker</h1>
             <p className="mt-2 max-w-[65ch] text-text-dim">Every application, where it stands and what comes next.</p>
           </div>
           <div className="flex gap-2 max-[720px]:w-full">
@@ -271,7 +273,7 @@ export default function TrackerPage() {
             </div>
           </>
         )}
-        {open && <ApplicationPanel key={open.mode === 'edit' ? open.id : 'add'} open={open} replace={replace} onClose={() => setOpen(null)} />}
+        {open && <ApplicationPanel key={open.mode === 'edit' ? open.id : 'add'} open={open} replace={replace} onDeleted={remove} onClose={() => setOpen(null)} />}
       </main>
     </>
   )

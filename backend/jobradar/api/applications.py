@@ -113,3 +113,14 @@ async def update_application(
     app = await repo.get(app_id)
     assert app is not None
     return app
+
+
+@router.delete(
+    "/applications/{app_id}",
+    status_code=204,
+    responses={404: {"description": "Application not found"}},
+)
+async def delete_application(app_id: int, session: SessionDep) -> None:
+    if not await ApplicationRepository(session).delete(app_id):
+        raise HTTPException(status_code=404, detail="application not found")
+    await session.commit()

@@ -253,3 +253,43 @@ async def test_job_patch_rules(session: AsyncSession, api_client: httpx.AsyncCli
     await create(api_client, job_id=job_id, company=None, title=None)
     r = await api_client.patch(f"/jobs/{job_id}", json={"status": "saved"})
     assert r.status_code == 409
+
+
+async def test_delete_manual_removes_events(
+    session: AsyncSession, api_client: httpx.AsyncClient
+) -> None:
+    data = await create(api_client)
+    await api_client.patch(f"/applications/{data['id']}", json={"status": "screening"})
+    keep = await create(api_client, company="Other")
+    await session.commit()
+    assert await counts(session) == (2, 3)
+    r = await api_client.delete(f"/applications/{data['id']}")
+    assert r.status_code == 204
+    assert r.content == b""
+    assert (await api_client.get(f"/applications/{data['id']}")).status_code == 404
+    ids = [a["id"] for a in (await api_client.get("/applications")).json()["items"]]
+    assert ids == [keep["id"]]
+    session.expire_all()
+    assert await counts(session) == (1, 1)
+
+
+async def test_delete_linked_resets_job_status(
+    session: AsyncSession, api_client: httpx.AsyncClient
+) -> None:
+    job_id = await add_job(session)
+    await session.commit()
+    app = await create(api_client, job_id=job_id, company=None, title=None)
+    assert (await api_client.delete(f"/applications/{app['id']}")).status_code == 204
+    assert (await api_client.get(f"/jobs/{job_id}")).json()["status"] == "seen"
+    r = await api_client.patch(f"/jobs/{job_id}", json={"status": "saved"})
+    assert r.status_code == 200
+    assert r.json()["status"] == "saved"
+    again = await create(api_client, job_id=job_id, company=None, title=None)
+    assert again["id"] != app["id"]
+    assert (await api_client.get(f"/jobs/{job_id}")).json()["status"] == "applied"
+
+
+async def test_delete_unknown_404(session: AsyncSession, api_client: httpx.AsyncClient) -> None:
+    r = await api_client.delete("/applications/999999")
+    assert r.status_code == 404
+    assert r.json() == {"detail": "application not found"}

@@ -59,7 +59,7 @@ function Field({ id, label, required, error, children }: { id: string; label: st
   )
 }
 
-export default function ApplicationPanel({ open, replace, onClose }: { open: Open; replace: (app: App) => void; onClose: () => void }) {
+export default function ApplicationPanel({ open, replace, onDeleted, onClose }: { open: Open; replace: (app: App) => void; onDeleted: (id: number) => void; onClose: () => void }) {
   const add = open.mode === 'add'
   const id = open.mode === 'edit' ? open.id : null
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -70,14 +70,16 @@ export default function ApplicationPanel({ open, replace, onClose }: { open: Ope
   const [attempted, setAttempted] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
   // Native modal; focus goes back to whatever opened it when the panel unmounts.
+  // A deleted card's button is detached by then, so fall back to the page heading.
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
     const d = dialogRef.current
     if (d && !d.open) d.showModal()
-    return () => opener?.focus()
+    return () => (opener?.isConnected ? opener : document.querySelector<HTMLElement>('h1'))?.focus()
   }, [])
 
   useEffect(() => {
@@ -153,6 +155,25 @@ export default function ApplicationPanel({ open, replace, onClose }: { open: Ope
       setMessage('Could not save. Try again.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function remove() {
+    if (!confirm(`Delete this application and its history? This cannot be undone.${linked ? ' The job goes back to seen.' : ''}`)) return
+    setDeleting(true)
+    setMessage(null)
+    try {
+      const res = await fetch(`/api/applications/${id}`, { method: 'DELETE' })
+      if (!res.ok && res.status !== 404) {
+        setMessage('Could not delete. Try again.')
+        return
+      }
+      onDeleted(id as number)
+      onClose()
+    } catch {
+      setMessage('Could not delete. Try again.')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -311,6 +332,19 @@ export default function ApplicationPanel({ open, replace, onClose }: { open: Ope
               ))}
             </ol>
           </section>
+        )}
+
+        {detail && (
+          <div className="border-t border-line pt-6">
+            <button
+              type="button"
+              onClick={remove}
+              disabled={deleting}
+              className="cursor-pointer border-0 bg-transparent p-0 text-sm leading-normal font-medium text-text-dim hover:enabled:text-text hover:enabled:underline disabled:cursor-default"
+            >
+              {deleting ? 'Deleting…' : 'Delete application'}
+            </button>
+          </div>
         )}
       </div>
 
