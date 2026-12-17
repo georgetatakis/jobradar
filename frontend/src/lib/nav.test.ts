@@ -4,6 +4,8 @@ import { pageFor } from './nav'
 describe('pageFor', () => {
   it.each([
     ['/', 'home'],
+    ['/tracker', 'tracker'],
+    ['/tracker/', 'tracker'],
     ['/pipeline', 'pipeline'],
     ['/pipeline/', 'pipeline'],
     ['/profiles', 'profiles'],

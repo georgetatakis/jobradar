@@ -298,6 +298,14 @@ export interface components {
         ApplicationStatus: "applied" | "screening" | "interviewing" | "offer" | "rejected" | "withdrawn" | "ghosted";
         /** ApplicationUpdate */
         ApplicationUpdate: {
+            /** Company */
+            company?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Location */
+            location?: string | null;
             status?: components["schemas"]["ApplicationStatus"] | null;
             /** Notes */
             notes?: string | null;
@@ -841,14 +849,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description Invalid body, or job fields edited on a job-linked application */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
