@@ -90,14 +90,37 @@ async def get_application(app_id: int, session: SessionDep) -> ApplicationDetail
     return app
 
 
-@router.patch("/applications/{app_id}", responses={404: {"description": "Application not found"}})
+@router.patch(
+    "/applications/{app_id}",
+    responses={
+        404: {"description": "Application not found"},
+        422: {"description": "Invalid body, or job fields edited on a job-linked application"},
+    },
+)
 async def update_application(
     app_id: int, body: ApplicationUpdate, session: SessionDep
 ) -> ApplicationDetail:
     repo = ApplicationRepository(session)
+    if body.model_fields_set & {"company", "title", "url", "location"}:
+        current = await repo.get(app_id)
+        if current is not None and current.job_id is not None:
+            raise HTTPException(
+                status_code=422, detail="company, title, url and location come from the job"
+            )
     if not await repo.update(app_id, body.model_dump(exclude_unset=True)):
         raise HTTPException(status_code=404, detail="application not found")
     await session.commit()
     app = await repo.get(app_id)
     assert app is not None
     return app
+
+
+@router.delete(
+    "/applications/{app_id}",
+    status_code=204,
+    responses={404: {"description": "Application not found"}},
+)
+async def delete_application(app_id: int, session: SessionDep) -> None:
+    if not await ApplicationRepository(session).delete(app_id):
+        raise HTTPException(status_code=404, detail="application not found")
+    await session.commit()

@@ -1,11 +1,11 @@
 import type React from 'react'
 import { useSyncExternalStore } from 'react'
 
-export type Page = 'home' | 'pipeline' | 'profiles'
+export type Page = 'home' | 'tracker' | 'pipeline' | 'profiles'
 
 export const pageFor = (path: string): Page => {
   const p = path.replace(/\/+$/, '')
-  return p === '/pipeline' ? 'pipeline' : p === '/profiles' ? 'profiles' : 'home'
+  return p === '/tracker' ? 'tracker' : p === '/pipeline' ? 'pipeline' : p === '/profiles' ? 'profiles' : 'home'
 }
 
 let lastHomeSearch = ''

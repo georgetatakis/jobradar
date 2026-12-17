@@ -3,6 +3,7 @@ import { homeHref, onNavClick, usePage, type Page } from '../lib/nav'
 
 const LINKS: { page: Page; label: string; href: () => string }[] = [
   { page: 'home', label: 'Home', href: homeHref },
+  { page: 'tracker', label: 'Tracker', href: () => '/tracker' },
   { page: 'pipeline', label: 'Pipeline', href: () => '/pipeline' },
   { page: 'profiles', label: 'Profiles', href: () => '/profiles' },
 ]
