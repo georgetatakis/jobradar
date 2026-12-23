@@ -208,7 +208,7 @@ components:
 
 # JobRadar design direction
 
-Reference images: `design/refs/` (black-hole vortex with a lone figure; contour-line mountains under a dotted
+Reference images: `docs/design/refs/` (black-hole vortex with a lone figure; contour-line mountains under a dotted
 ring). `images.jpg` lends motion energy only (the sweep and drift); take nothing else from it.
 
 Tokens live in `frontend/src/styles/tokens.css` (the frontmatter above mirrors it). Fonts are self-hosted from

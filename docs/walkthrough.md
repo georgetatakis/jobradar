@@ -36,7 +36,6 @@ the Vite starter. Ashby is merged and Lever is in review, but the run command is
 | `backend/migrations/` | Alembic migrations (one so far: the v1 schema) |
 | `backend/tests/` | pytest suite and recorded Greenhouse JSON fixture |
 | `config/` | `companies.yaml`, the list of companies to collect from |
-| `design/` | Visual design direction for the frontend |
 | `docs/` | Project docs like this one |
 | `frontend/` | Vite + React + TS + Tailwind starter and `styles/tokens.css` |
 

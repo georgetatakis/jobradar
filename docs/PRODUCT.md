@@ -37,9 +37,9 @@ cover-letter phrasing drawn only from `profile/experience.md`.
 ## Brand Commitments
 - Name: JobRadar.
 - Black and white only, except a muted green (fit 70+) and muted red (fit under 40 or unscored) on
-  radar blips and the fit-score accent; colour never the only cue (user decision, `design/DESIGN.md`).
-- Visual references the user made binding: `design/refs/` (particle figures, black-hole vortex,
-  contour mountain under a dotted ring). `design/refs/images.jpg` lends motion energy only; its
+  radar blips and the fit-score accent; colour never the only cue (user decision, `docs/DESIGN.md`).
+- Visual references the user made binding: `docs/design/refs/` (particle figures, black-hole vortex,
+  contour mountain under a dotted ring). `docs/design/refs/images.jpg` lends motion energy only; its
   colours and the image itself never ship.
 
 ## Evidence on Hand

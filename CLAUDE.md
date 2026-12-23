@@ -28,8 +28,7 @@ backend/
   migrations/     # Alembic
   tests/
   eval/           # classifier evaluation script and posting ids
-docs/             # plan, product, prompts, runbook, walkthrough
-design/           # DESIGN.md and reference images
+docs/             # plan, product, design system, prompts, runbook, walkthrough
 frontend/
   src/
 config/

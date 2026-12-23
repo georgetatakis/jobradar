@@ -1,4 +1,4 @@
-/* Design tokens from design/DESIGN.md. The only place colors are defined. */
+/* Design tokens from docs/DESIGN.md. The only place colors are defined. */
 @theme {
   --color-bg: #000;
   --color-surface: #0b0b0b;
