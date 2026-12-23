@@ -1,15 +1,15 @@
-# PROMPTS.md — reusable prompts
+# docs/prompts.md — reusable prompts
 
 Copy, fill in the `<…>`, paste into Claude Code.
 
 ## Start of session
-Read CLAUDE.md and PLAN.md. Tell me which phase we're in, what's checked off, and the next
+Read CLAUDE.md and docs/plan.md. Tell me which phase we're in, what's checked off, and the next
 3 unchecked tasks. Don't write code yet.
 
 ## Implement a task
-Use the `<ingestion|database|backend|frontend>` agent. Implement: `<task from PLAN.md>`.
+Use the `<ingestion|database|backend|frontend>` agent. Implement: `<task from docs/plan.md>`.
 Write tests first, then the code. Run `.\tasks.ps1 lint` and `.\tasks.ps1 test`. Show me the diff summary
-and check the box in PLAN.md when it passes.
+and check the box in docs/plan.md when it passes.
 
 ## Check the testing
 Run `.\tasks.ps1 test` with coverage. List: failing tests, modules under 80% coverage, and any code
@@ -45,8 +45,8 @@ Stage and commit the current work with a conventional commit message. One concer
 split if needed.
 
 ## End of session
-Summarize what got done, update PLAN.md checkboxes, and write the next 3 tasks at the top
-of PLAN.md under "Next up".
+Summarize what got done, update docs/plan.md checkboxes, and write the next 3 tasks at the top
+of docs/plan.md under "Next up".
 
 ## README / portfolio pass
 Update README.md: one-paragraph pitch, architecture diagram, stack table, how to run,

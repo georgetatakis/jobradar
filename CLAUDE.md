@@ -3,7 +3,7 @@
 ## What this is
 A personal job finder for entry-level Python/SQL backend roles. A scheduled worker collects
 postings from job APIs, a local LLM (Ollama on an RTX 3090) classifies them, MySQL stores them,
-FastAPI serves them, React displays them. Full plan: `PLAN.md`.
+FastAPI serves them, React displays them. Full plan: `docs/plan.md`.
 
 This is also a portfolio project for a backend Python job search. Code quality, tests,
 commit history and the README matter as much as features.
@@ -27,6 +27,8 @@ backend/
     worker.py     # scheduler entrypoint
   migrations/     # Alembic
   tests/
+docs/             # plan, product, prompts, runbook, walkthrough
+design/           # DESIGN.md and reference images
 frontend/
   src/
 config/
@@ -60,7 +62,7 @@ A change that crosses areas (e.g. new column shown in the UI) goes database → 
 ## Rules
 
 ### General
-- Read `PLAN.md` before starting work. Only work on the current phase unless told otherwise.
+- Read `docs/plan.md` before starting work. Only work on the current phase unless told otherwise.
 - Small commits, one concern each. Conventional commit messages (`feat:`, `fix:`, `test:`, `refactor:`, `chore:`).
 - No new dependency without saying why in the commit message.
 - Never add `Co-Authored-By: Claude`, "Generated with Claude Code", or any mention of Claude/AI

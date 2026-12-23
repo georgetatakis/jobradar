@@ -138,7 +138,7 @@ joins like "response rate by company size" for your portfolio.
 ### Phase 0 — Setup (1–2 days)
 - [x] Repo, Docker Compose with MySQL, FastAPI hello-world, Vite app
 - [x] ruff, mypy, pytest, pre-commit, GitHub Actions
-- [x] CLAUDE.md, PROMPTS.md, `.claude/agents/`
+- [x] CLAUDE.md, `docs/prompts.md`, `.claude/agents/`
 - [x] Install Ollama on the 3090, pull `qwen2.5:14b`, confirm JSON output works
 
 Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
