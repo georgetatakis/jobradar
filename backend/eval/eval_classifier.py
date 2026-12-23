@@ -1,16 +1,16 @@
 """Rerun the classifier on a fixed set of postings and compare prompt versions.
 
-Posting ids live in scripts/eval_jobs.txt (raw_postings.id, one per line, '#' comments).
-Results go to scripts/eval_results/<prompt_name>.json (gitignored).
+Posting ids live in eval/eval_jobs.txt (raw_postings.id, one per line, '#' comments).
+Results go to eval/eval_results/<prompt_name>.json (gitignored).
 
 Run from backend/ with the repo's .env loaded (tasks.ps1 has no passthrough for arbitrary
 commands, so load it yourself; same rules as tasks.ps1: skip comments, don't override):
 
     Get-Content ..\\.env | Where-Object { $_ -match '^\\s*[^#].*=' } | ForEach-Object {
         $k, $v = $_.Split('=', 2); [Environment]::SetEnvironmentVariable($k.Trim(), $v.Trim()) }
-    .venv\\Scripts\\python scripts\\eval_classifier.py run classify_v2
-    .venv\\Scripts\\python scripts\\eval_classifier.py run classify_v3
-    .venv\\Scripts\\python scripts\\eval_classifier.py compare classify_v2 classify_v3
+    .venv\\Scripts\\python eval\\eval_classifier.py run classify_v2
+    .venv\\Scripts\\python eval\\eval_classifier.py run classify_v3
+    .venv\\Scripts\\python eval\\eval_classifier.py compare classify_v2 classify_v3
 
 Needs DATABASE_URL (read-only use) and Ollama (OLLAMA_URL, OLLAMA_MODEL).
 """
@@ -39,9 +39,9 @@ from jobradar.pipeline.classify import (
 )
 from jobradar.pipeline.normalize import normalize
 
-SCRIPTS_DIR = Path(__file__).resolve().parent
-IDS_PATH = SCRIPTS_DIR / "eval_jobs.txt"
-RESULTS_DIR = SCRIPTS_DIR / "eval_results"
+EVAL_DIR = Path(__file__).resolve().parent
+IDS_PATH = EVAL_DIR / "eval_jobs.txt"
+RESULTS_DIR = EVAL_DIR / "eval_results"
 
 
 def parse_ids(text: str) -> list[int]:

@@ -86,7 +86,7 @@ The `/agents` wizard has been removed. Check that `.claude/agents/` holds `datab
 Phase 1 needs a working project skeleton first.
 
 **Prompt the lead:**
-> Read CLAUDE.md and PLAN.md. Plan Phase 0 as a list of small tasks, each assigned to one agent,
+> Read CLAUDE.md and docs/plan.md. Plan Phase 0 as a list of small tasks, each assigned to one agent,
 > with the files it touches and how we check it's done. Show me the list. Don't start yet.
 
 **You review:** does the list cover Docker Compose (MySQL), FastAPI hello-world, Vite app,
@@ -117,10 +117,10 @@ Wait for GitHub Actions to go green, then merge on GitHub and `git checkout main
 
 Do each step as its own branch → PR → merge. Same loop every time:
 
-> **The loop:** lead plans the step → workers build → lead reviews → **you review** → PR → CI green → merge → check the box in PLAN.md
+> **The loop:** lead plans the step → workers build → lead reviews → **you review** → PR → CI green → merge → check the box in docs/plan.md
 
 ### C1. Schema (lead designs, database agent builds)
-> Design the v1 schema from PLAN.md. Show me the tables, columns, indexes and why. Don't write
+> Design the v1 schema from docs/plan.md. Show me the tables, columns, indexes and why. Don't write
 > code yet.
 
 **You review the design.** Can you explain why each index exists? If not, ask.
@@ -181,7 +181,7 @@ Ask the lead:
 > Run /ponytail-audit (or review the whole backend against CLAUDE.md). List anything to fix
 > before Phase 2.
 
-Fix what matters, merge, and check off Phase 1 in PLAN.md.
+Fix what matters, merge, and check off Phase 1 in docs/plan.md.
 
 ---
 
@@ -200,4 +200,4 @@ Fix what matters, merge, and check off Phase 1 in PLAN.md.
 
 Phase 2 (API) → Phase 3 (frontend, send the Pinterest refs before this) → Phase 4 (tracker).
 Same loop. Start each phase with:
-> Read PLAN.md. Plan Phase N as small tasks per agent. Show me before starting.
+> Read docs/plan.md. Plan Phase N as small tasks per agent. Show me before starting.

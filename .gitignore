@@ -12,5 +12,8 @@ dist/
 .idea/
 Thumbs.db
 .DS_Store
-backend/scripts/eval_results/
+backend/eval/eval_results/
 *.sql
+# impeccable runtime state (generated screenshots and mocks ignore themselves)
+**/.impeccable/hook.*.json
+**/.impeccable/config.local.json

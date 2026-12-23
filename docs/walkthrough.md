@@ -36,12 +36,11 @@ the Vite starter. Ashby is merged and Lever is in review, but the run command is
 | `backend/migrations/` | Alembic migrations (one so far: the v1 schema) |
 | `backend/tests/` | pytest suite and recorded Greenhouse JSON fixture |
 | `config/` | `companies.yaml`, the list of companies to collect from |
-| `design/` | Visual design direction for the frontend |
 | `docs/` | Project docs like this one |
 | `frontend/` | Vite + React + TS + Tailwind starter and `styles/tokens.css` |
 
 ## The 10 files to read, in order
-1. **`PLAN.md`**: architecture and phases. *Key idea:* collectors (plain Python) and the classifier (LLM) are
+1. **`docs/plan.md`**: architecture and phases. *Key idea:* collectors (plain Python) and the classifier (LLM) are
    separate on purpose; it's an ETL pipeline, not an AI browsing the web.
 2. **`config/companies.yaml`**: what gets collected. *Key idea:* input is config, not code; adding a company
    is one line.
@@ -96,7 +95,7 @@ SELECT source_job_id, JSON_UNQUOTE(payload->'$.title') AS title
 ```
 
 ## Where we are (2026-12-06)
-- **Done in PLAN.md:** all of Phase 0 and the v1 Alembic migrations.
+- **Done in docs/plan.md:** all of Phase 0 and the v1 Alembic migrations.
 - **Done but not ticked yet:** Greenhouse collector (PR #4) and Ashby collector (PR #5).
 - **In review:** PR #6, Lever collector.
 - **C4 (normalizer, dedupe, prefilter):** not started. Next step is the lead proposing the dedupe rule and the

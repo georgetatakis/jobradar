@@ -138,7 +138,7 @@ joins like "response rate by company size" for your portfolio.
 ### Phase 0 — Setup (1–2 days)
 - [x] Repo, Docker Compose with MySQL, FastAPI hello-world, Vite app
 - [x] ruff, mypy, pytest, pre-commit, GitHub Actions
-- [x] CLAUDE.md, PROMPTS.md, `.claude/agents/`
+- [x] CLAUDE.md, `docs/prompts.md`, `.claude/agents/`
 - [x] Install Ollama on the 3090, pull `qwen2.5:14b`, confirm JSON output works
 
 Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
@@ -166,7 +166,7 @@ Commit conventions are defined in CLAUDE.md (Rules → Commit messages).
 - [x] API tests against a real MySQL container
 
 ### Phase 3 — Frontend (~1 week)
-- [x] `tokens.css` from `design/DESIGN.md` + one sample page (header, one job card, radar-ring
+- [x] `tokens.css` from `docs/DESIGN.md` + one sample page (header, one job card, radar-ring
   fit score). **Stop for approval before building other screens.**
 - [x] Job list with filter sidebar, fit-score badge, workplace/seniority chips
 - [x] Job detail panel, "Open posting" link, Save / Hide
