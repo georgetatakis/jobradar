@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { components } from './api/schema'
-import EmptyRadar from './components/EmptyRadar'
-import FilterPanel from './components/FilterPanel'
-import JobCard from './components/JobCard'
-import Nav from './components/Nav'
-import StaleBadge from './components/StaleBadge'
-import JobDetail from './components/JobDetail'
-import RadarHero from './components/RadarHero'
-import { EMPTY_FILTERS, PAGE_SIZE, activeCount, parseFilters, toApiSearch, toUrlSearch, type Filters } from './lib/filters'
-import { afterHide, afterOpen, afterSave, changeStatus, effectiveStatus, inList, patchStatus, type Overrides } from './lib/jobStatus'
+import type { components } from '../api/schema'
+import EmptyRadar from '../components/EmptyRadar'
+import FilterPanel from '../components/FilterPanel'
+import JobCard from '../components/JobCard'
+import Nav from '../components/Nav'
+import StaleBadge from '../components/StaleBadge'
+import JobDetail from '../components/JobDetail'
+import RadarHero from '../components/RadarHero'
+import { EMPTY_FILTERS, PAGE_SIZE, activeCount, parseFilters, toApiSearch, toUrlSearch, type Filters } from '../lib/filters'
+import { afterHide, afterOpen, afterSave, changeStatus, effectiveStatus, inList, patchStatus, type Overrides } from '../lib/jobStatus'
 
 type RankedJob = components['schemas']['RankedJob']
 type JobPage = components['schemas']['JobPage']
@@ -49,7 +49,7 @@ function useDebounced<T>(value: T, ms = 300): T {
   return v
 }
 
-export default function App() {
+export default function HomePage() {
   const [filters, setFilters] = useState<Filters>(() => parseFilters(location.search))
   const [field, setField] = useState<Loaded>({ status: 'loading', items: [] })
   // search tells which request the items belong to; a mismatch with the wanted search means loading

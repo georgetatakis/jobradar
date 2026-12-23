@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import App from './App'
+import HomePage from './pages/HomePage'
 import PipelinePage from './pages/PipelinePage'
 import TrackerPage from './pages/TrackerPage'
 import ProfilesPage from './pages/ProfilesPage'
@@ -20,5 +20,5 @@ export default function Root() {
   if (page === 'tracker') return <TrackerPage />
   if (page === 'pipeline') return <PipelinePage />
   if (page === 'profiles') return <ProfilesPage />
-  return <App />
+  return <HomePage />
 }

@@ -1,7 +1,7 @@
 ---
 version: 1
 slug: "frontend-src-app-tsx"
-primary_target: "frontend/src/App.tsx"
+primary_target: "frontend/src/pages/HomePage.tsx"
 related_targets: []
 ---
 
