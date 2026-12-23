@@ -12,7 +12,7 @@ commit history and the README matter as much as features.
 - Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, httpx (worker: plain asyncio loop)
 - MySQL 8
 - Ollama, model `qwen2.5:14b` (fallback `llama3.1:8b`)
-- React + TypeScript + Vite + Tailwind + TanStack Query
+- React + TypeScript + Vite + Tailwind
 - pytest, ruff, mypy, Docker Compose
 
 ## Layout
@@ -108,7 +108,7 @@ A change that crosses areas (e.g. new column shown in the UI) goes database → 
 ### Testing
 - Every collector has tests with recorded JSON fixtures, no live network in tests.
 - API and DB tests run against real MySQL via testcontainers, not SQLite.
-- LLM calls are mocked in unit tests. One opt-in integration test (`-m llm`) hits real Ollama.
+- LLM calls are mocked in unit tests.
 - New feature = new tests in the same commit.
 
 ### Frontend
