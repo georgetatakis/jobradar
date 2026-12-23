@@ -27,6 +27,7 @@ backend/
     worker.py     # scheduler entrypoint
   migrations/     # Alembic
   tests/
+  eval/           # classifier evaluation script and posting ids
 docs/             # plan, product, prompts, runbook, walkthrough
 design/           # DESIGN.md and reference images
 frontend/

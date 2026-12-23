@@ -12,5 +12,5 @@ dist/
 .idea/
 Thumbs.db
 .DS_Store
-backend/scripts/eval_results/
+backend/eval/eval_results/
 *.sql

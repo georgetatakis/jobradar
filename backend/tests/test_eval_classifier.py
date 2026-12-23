@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 
 _spec = importlib.util.spec_from_file_location(
-    "eval_classifier", Path(__file__).resolve().parents[1] / "scripts" / "eval_classifier.py"
+    "eval_classifier", Path(__file__).resolve().parents[1] / "eval" / "eval_classifier.py"
 )
 assert _spec and _spec.loader
 ev = importlib.util.module_from_spec(_spec)
