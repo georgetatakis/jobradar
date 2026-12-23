@@ -12,7 +12,7 @@ const TITLES: Record<Page, string> = {
   profiles: 'Search profiles · JobRadar',
 }
 
-export default function Root() {
+export default function App() {
   const page = usePage()
   useEffect(() => {
     document.title = TITLES[page]
